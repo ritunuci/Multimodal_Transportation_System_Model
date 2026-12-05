@@ -252,6 +252,14 @@ class Heap_Node:
         return self.temp < other.temp
 
 
+def walk_only_network(graph):
+    """A new network with only the walk links (type 0) of `graph`, the same link objects. Since 2026-12-05 (I-53,
+    user's decision (a2)): in "micro_only" the non-car option without microtransit is walking."""
+    walk = nx.DiGraph()
+    walk.add_edges_from((a, b, d) for a, b, d in graph.edges(data=True) if d["link_type"] == 0)
+    return walk
+
+
 def out_links(graph):
     """The outgoing links of each node: [(to_node, travel time (s), link type, length (m), route)], in the graph's
     order. Built at the first call for a network and kept on the graph (a network is not changed after reading)."""

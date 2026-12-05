@@ -40,49 +40,27 @@ def time_period_of(t):
 
 
 def trip_costs(microtransit_run, in_operating_period, auto, parking_dur, bt_c_gas, frt, micro, dest, time_period):
-    """The costs of a traveler's three options at the destination node dest. For "micro_only" there is no FRT, and
-    outside the operating periods no transit at all (costs 0)."""
-    if microtransit_run == "micro_only":
-        gen_cost_F = 0
-        travel_time_F = 0
-        travel_dist_F = 0
-        agent_op_cost_F = 0
-        if not in_operating_period:
-            # calculate generalized cost
-            gen_cost_T = 0
-            # calculate travel time and distance
-            travel_time_T = 0
-            travel_dist_T = 0
-            # calculate oout of pocket cost
-            agent_op_cost_T = 0
+    """The costs of a traveler's three options at the destination node dest. For "micro_only" (no FRT) the option
+    without microtransit (_F) is walking, and outside the operating periods so is the transit option (_T) (since
+    2026-12-05, I-53 (a2); until then the _F costs were 0 and, outside the operating periods, the _T costs too)."""
+    # "micro_only" (no FRT): frt is the walk-only path and, outside the operating periods, micro too, so these
+    # apply to it as well (since 2026-12-05, I-53 (a2); until then its FRT costs were 0 and, outside the operating
+    # periods, its transit costs too)
+    # calculate generalized cost
+    gen_cost_T = micro.visited_temp[dest]
+    gen_cost_F = frt.visited_temp[dest]  # 1107 Siwei: add the generalized cost for without microtransit scenario
+    # calculate travel time and distance
+    travel_time_T = micro.time_visited_temp[dest]
+    travel_time_F = frt.time_visited_temp[dest]
+    travel_dist_T = micro.dist_visited_temp[dest]
+    travel_dist_F = frt.dist_visited_temp[dest]
 
-            agent_F_fare = 0
-            agent_M_fare = 0
+    # calculate out of pocket cost
+    agent_op_cost_T = micro.fare_visited_temp[dest]
+    agent_op_cost_F = frt.fare_visited_temp[dest]
 
-        else:
-            gen_cost_T = micro.visited_temp[dest]
-            travel_time_T = micro.time_visited_temp[dest]
-            travel_dist_T = micro.dist_visited_temp[dest]
-            agent_op_cost_T = micro.fare_visited_temp[dest]
-
-            agent_F_fare = 0
-            agent_M_fare = micro.M_fare_visited_temp[dest]
-    else:
-        # calculate generalized cost
-        gen_cost_T = micro.visited_temp[dest]
-        gen_cost_F = frt.visited_temp[dest]  # 1107 Siwei: add the generalized cost for without microtransit scenario
-        # calculate travel time and distance
-        travel_time_T = micro.time_visited_temp[dest]
-        travel_time_F = frt.time_visited_temp[dest]
-        travel_dist_T = micro.dist_visited_temp[dest]
-        travel_dist_F = frt.dist_visited_temp[dest]
-
-        # calculate out of pocket cost
-        agent_op_cost_T = micro.fare_visited_temp[dest]
-        agent_op_cost_F = frt.fare_visited_temp[dest]
-
-        agent_F_fare = micro.F_fare_visited_temp[dest]
-        agent_M_fare = micro.M_fare_visited_temp[dest]
+    agent_F_fare = micro.F_fare_visited_temp[dest]
+    agent_M_fare = micro.M_fare_visited_temp[dest]
 
     if auto is None:
         # no car (auto_available False, 2026-11-24): no car values; choice_probabilities gives transit with
@@ -111,20 +89,14 @@ def trip_costs(microtransit_run, in_operating_period, auto, parking_dur, bt_c_ga
 
 def choice_probabilities(microtransit_run, in_operating_period, costs):
     """(prob_Auto, prob_T): car versus transit with microtransit; (prob_Auto_no_micro, prob_T_no_micro): car versus
-    transit in the base case. Without transit ("micro_only" outside the operating periods, and the base case of
-    "micro_only"): car with probability 1. Without a car (costs.gen_cost_auto None; auto_available False, since
-    2026-11-24): transit with probability 1, with and without microtransit ("micro_only" then stops the run at
-    startup, scenarios.load_study_area)."""
+    transit in the base case. "micro_only" (no FRT): its transit option is walking outside the operating periods and
+    in the base case (since 2026-12-05, I-53 (a2); until then car with probability 1 there). Without a car
+    (costs.gen_cost_auto None; auto_available False, since 2026-11-24): transit with probability 1, with and without
+    microtransit (until 2026-12-05 "micro_only" then stopped the run at startup)."""
     if costs.gen_cost_auto is None:
         return 0, 1, 0, 1
-    if microtransit_run == "micro_only" and not in_operating_period:
-        prob_Auto, prob_T = 1,0
-    else:
-        prob_Auto, prob_T = b_c.binary_logit_model(costs.gen_cost_auto, costs.gen_cost_T)
-    if microtransit_run == "micro_only":
-        prob_Auto_no_micro, prob_T_no_micro = 1,0
-    else:
-        prob_Auto_no_micro, prob_T_no_micro = b_c.binary_logit_model(costs.gen_cost_auto, costs.gen_cost_F)
+    prob_Auto, prob_T = b_c.binary_logit_model(costs.gen_cost_auto, costs.gen_cost_T)
+    prob_Auto_no_micro, prob_T_no_micro = b_c.binary_logit_model(costs.gen_cost_auto, costs.gen_cost_F)
     return prob_Auto, prob_T, prob_Auto_no_micro, prob_T_no_micro
 
 

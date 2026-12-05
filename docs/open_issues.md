@@ -74,7 +74,7 @@ Paths are relative to the codebase root.
 | I-52 | FleetPy's repositioning (`AlonsoMoraRepositioning`) stopped with a `TypeError`: Gurobi's old `addConstr(lhs, sense, rhs, name)` form | High | Closed (2026-11-27) | 2026-11-27 |
 | I-50 | Mode switches are about 15 % lower in sample runs than in the full run, more than sampling explains | Low | Open (to look into) | 2026-11-27 |
 | I-51 | A traveler's random draw depends on the number and order of the travelers, so sample and full runs differ traveler by traveler | Medium | Closed (2026-11-27; kept as it is) | 2026-11-27 |
-| I-53 | The `micro_only` scenario could not run: its network was missing and not per time period; travelers without a car stop it | Low | Decision needed (network and code fixed on the branch `TRA_resubmission` 2026-12-05; open: the travelers without a car) | 2026-12-05 |
+| I-53 | The `micro_only` scenario could not run: its network was missing and not per time period; travelers without a car stop it | Low | Closed (2026-12-05) | 2026-12-05 |
 
 ---
 
@@ -528,8 +528,10 @@ Paths are relative to the codebase root.
 - **To do:** find how a mode switch is counted and why it falls in sample runs, e.g. by repeating the 25 % run
   with I-51's fixed draws, if that is done.
 
+## Closed
+
 ### I-53: The `micro_only` scenario could not run: its network was missing and not per time period; travelers without a car stop it
-- **Status:** Decision needed. **Severity:** Low (no run uses `micro_only`; the user does not plan to). **Found:**
+- **Status:** Closed (2026-12-05); until then Decision needed. **Severity:** Low (no run uses `micro_only`; the user does not plan to). **Found:**
   2026-12-05, branch `TRA_resubmission` (user's request: make the `micro_only` branch usable while at I-35).
 - **What was wrong:** (1) the run read `initial_network/initial_super_network_micro_only_virstop_<v>.csv`, which no
   run wrote and no study area supplied (`docs/study_area_inputs.md`, "Not supported"); (2) the `micro_only` code
@@ -563,8 +565,24 @@ Paths are relative to the codebase root.
   (a1) they walk outside the operating periods (a walk-only path); (a2) walking is the non-car option of every
   traveler outside the operating periods (as in `micro`, where pure walking counts as transit); (b) they are left
   out of `micro_only` runs; (c) keep the stop.
-
-## Closed
+- **Resolution (2026-12-05; user's decision (a2)):** walking is the non-car option of every `micro_only` traveler
+  outside the operating periods, and the option without microtransit (the base case's) is car or walk, as in
+  `micro`, where pure walking counts as transit. Code: `network_algorithms.walk_only_network` (the walk links of
+  file 4, the same as file 3's), built by `networks.read_iteration_networks` for `micro_only`;
+  `paths.networks_for_traveler` gives it as the FRT-only network and, outside the operating periods, as the
+  network with microtransit (was the car network, whose path was not used); `iteration` searches that path
+  there (was none); `choice.trip_costs` and `choice_probabilities` lost their `micro_only` cases (FRT costs 0;
+  outside the operating periods transit costs 0 and car with probability 1; base case car with probability 1), so
+  the general code applies; the startup stop for travelers without a car is removed (`scenarios.load_study_area`;
+  decision 6 of `docs/period_networks_and_car_availability_plan.md` superseded).
+  - **Test** (`micro_only` on the 10 % sample with all its travelers; 4:40; copy
+    `output/micro_only_a2_2026-12-05/`): runs through; 4,240 travelers: 3,531 car, 93 microtransit, 616 walk. The
+    travelers without a car: outside the operating periods 8, all walk; inside 107: 13 microtransit, 94 walk. With a
+    car outside the operating periods: 321 car, 47 walk (before: car only). Mode switches 50, against the car + walk
+    base case (556 in the run before (a2), against car only); logsum increase 2,036.2. FleetPy: 93 requests, all
+    served, utilisation 11.1 %.
+  - **`micro` unchanged:** the normal 10 % run (copy `output/i53_a2_micro_10pct_2026-12-05/`) equals
+    `i35_10pct_2026-12-04` in every file the reference compares (only FleetPy's log and computing times differ).
 
 ### I-49: With `demand_upscaling`, the synthetic FleetPy requests cluster around their sample request: fleet miles too low, occupancy too high
 - **Status:** Closed (2026-11-27); until then Decision needed, then In progress. **Severity:** Medium (sample runs

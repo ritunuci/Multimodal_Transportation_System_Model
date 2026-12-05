@@ -91,13 +91,10 @@ def run_iteration(cfg, area, scen, *, iteration, state, base, iter_choice_prob, 
                     frt = paths.frt_path(study_area, T_F_network, agent, cfg, total_rejection_penalty, iteration)
                     fixed_paths[rq_id] = (parking_dur, bt_c_gas, auto, paths.dest_only(frt, dest))
                 parking_dur, bt_c_gas, auto, frt = fixed_paths[rq_id]
-                # walk + microtransit + FRT; no path for "micro_only" outside the operating periods (only transit costs 0 are
-                # read then)
-                if microtransit_run == "micro_only" and not in_operating_period:
-                    micro = None
-                else:
-                    micro = paths.micro_path(study_area, T_micro_network, agent, cfg, total_rejection_penalty,
-                                             iteration)
+                # walk + microtransit + FRT; for "micro_only" outside the operating periods walk only (since 2026-12-05,
+                # I-53 (a2); until then no path there: transit costs 0, car with probability 1)
+                micro = paths.micro_path(study_area, T_micro_network, agent, cfg, total_rejection_penalty,
+                                         iteration)
 
                 costs = choice.trip_costs(microtransit_run, in_operating_period, auto, parking_dur, bt_c_gas, frt, micro, dest,
                                           time_period)

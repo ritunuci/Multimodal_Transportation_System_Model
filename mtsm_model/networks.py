@@ -51,6 +51,11 @@ def read_iteration_networks(area, scen, iteration, converged):
         config.BASE_FRT_HEADWAY] = n_a.read_super_network(
         initial_super_network_dir["non_micro"][
             config.BASE_FRT_HEADWAY])
+    if microtransit_run == "micro_only":
+        # the walk links of the FRT-only network (file 4's walk links are file 3's): "micro_only"'s non-car option
+        # without microtransit, in the base case and outside the operating periods (since 2026-12-05, I-53 (a2))
+        initial_super_network["walk_only"] = n_a.walk_only_network(
+            initial_super_network["non_micro"][config.BASE_FRT_HEADWAY])
     if microtransit_run == "micro":
         # the FRT-only network at the scenario's headway (I-38, since 2026-11-24): for the scenario's travelers outside
         # the microtransit operating periods

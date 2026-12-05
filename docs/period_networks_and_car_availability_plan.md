@@ -41,7 +41,8 @@ that only the period boundaries (parameter values) change there.
 5. **Outputs:** (a) the individual results get an `auto_available` column only when the demand has it, so `main`'s
    outputs stay byte-identical.
 6. **`micro_only`** (no transit outside the operating periods) with a traveler without a car: the run stops with a
-   message (`micro_only` is not supported for a new area anyway).
+   message (`micro_only` is not supported for a new area anyway). Superseded on 2026-12-05 (I-53, user's decision
+   (a2)): `micro_only` offers walking outside the operating periods, so the stop was removed.
 7. **The freeway-node fix (I-33) on `main` too**, as step 1. In a network with car-only roads
    (`TRA_input_data_prep`'s `--local-edges`) the freeway nodes keep their numbers but have no walk or microtransit
    links, so their microtransit twins are unused; the startup check required every twin to be used.

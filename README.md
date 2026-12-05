@@ -164,9 +164,8 @@ been tested with Lemon Grove only; no second study area has been run yet.
    FRT ridership files in the same folder.
 
 To optimize the area, give the optimizer the same copy: `python Bayesian_optimization_script.py --config <copy>`
-(results in `mtsm_data/Bayesian_optimization_output/BO_results_<area>/`). Not supported yet for any area: `micro_only` (microtransit without FRT; since 2026-12-05 its network is derived
-from file 3, but it stops when a traveler has no car, I-53)
-([`docs/study_area_inputs.md`](docs/study_area_inputs.md#not-supported-for-a-new-study-area-for-now)). Networks per
+(results in `mtsm_data/Bayesian_optimization_output/BO_results_<area>/`). `micro_only` (microtransit without FRT; walking outside the operating periods) is supported since 2026-12-05
+(I-53; [`docs/study_area_inputs.md`](docs/study_area_inputs.md#not-supported-for-a-new-study-area-for-now)). Networks per
 time period are supported since 2026-11-24 (step 1 above; until 2026-11-26 this paragraph still listed them as not
 supported).
 

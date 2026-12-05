@@ -2090,6 +2090,15 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   `output/micro_only_test_2026-12-05/`); the normal 10 % run is unchanged (31 files identical to
   `i35_10pct_2026-12-04`). Open: travelers without a car still stop a `micro_only` run (decision needed, I-53).
 
+## I-53 closed: `micro_only` with walking outside the operating periods (branch, 2026-12-05)
+
+- User's decision (a2): in `micro_only` the non-car option outside the operating periods and in the base case is
+  walking (a walk-only network from file 4's walk links); the `micro_only` cases of the cost and choice code are
+  gone, and travelers without a car no longer stop the run.
+- 10 % sample with all travelers (`output/micro_only_a2_2026-12-05/`): 3,531 car, 93 microtransit, 616 walk; the
+  travelers without a car walk outside the operating periods. The normal `micro` run is unchanged
+  (`output/i53_a2_micro_10pct_2026-12-05/` = `i35_10pct_2026-12-04`).
+
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
 The user may consider this later; nothing has been done. After rows 2i and 2j the microtransit path searches take

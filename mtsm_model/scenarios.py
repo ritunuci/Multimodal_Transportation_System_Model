@@ -144,11 +144,8 @@ def load_study_area(cfg, study_area):
     no_car = sum(1 for agent in agent_list_ if not agent.auto_available)
     if has_auto_available:
         print("study_area:", study_area, "travelers without a car (auto_available False):", no_car)
-    if no_car and "micro_only" in config.MICROTRANSIT_RUNNING_SCENARIOS:
-        # micro_only offers no transit outside the microtransit operating periods: such a traveler has no option
-        sys.exit(f"ERROR: {demand_file}: {no_car} travelers have no car (auto_available False); the scenario "
-                 f"micro_only offers them no mode outside the microtransit operating periods "
-                 f"(docs/period_networks_and_car_availability_plan.md, decision 6)")
+    # (until 2026-12-05 the run stopped here when "micro_only" was run and a traveler had no car: it offered no
+    # transit outside the microtransit operating periods; since then such a traveler walks there, I-53 (a2))
     print("study_area:", study_area,"total number of agents:",tt_num_agents,"\n")
     synthetic_id_start = None
     if config.DEMAND_UPSCALING:
