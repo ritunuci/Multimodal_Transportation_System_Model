@@ -113,6 +113,14 @@ def run_scenario(cfg, area, scen, evaluation, log_f):
                                fixed_paths=fixed_paths)
 
 
+        if scen.microtransit_run == "frt_only":
+            # no microtransit (I-54, 2026-12-05): nothing changes between iterations (no FleetPy, the paths are
+            # fixed), so the results are written after the first one, without FleetPy and the convergence test
+            write_converged_results(cfg, area, scen, evaluation, state=state, base=base, totals=totals,
+                                    iter_sum_sq_per_diff=iter_sum_sq_per_diff, last_fleetpy_wait_time=last_fleetpy_wait_time,
+                                    last_rejection_rate=last_rejection_rate)
+            break
+
         ####################
         #Convergence test right after the Binary Choice Model
         ##########################################

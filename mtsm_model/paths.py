@@ -57,13 +57,18 @@ def networks_for_traveler(microtransit_run, iteration, time_period, operating_pe
     operating periods: the FRT-only network at the scenario's headway ("micro"; since 2026-11-24, I-38, before at
     base_frt_headway, the base case's network). "micro_only" (no FRT; since 2026-12-05, I-53 (a2)): the walk-only
     network as T_F_network, and as T_micro_network outside the operating periods (until then the auto network
-    there, whose path was not used: no transit, car with probability 1)."""
+    there, whose path was not used: no transit, car with probability 1). "frt_only" (since 2026-12-05, I-54): the
+    FRT-only network at the scenario's headway in every period."""
     # 1108 Siwei: read the initial super-network according to "microtransit", "fixed route trasnit headway","virstop", and "time_period"
     T_F_network = \
         initial_super_network["non_micro"][
             config.BASE_FRT_HEADWAY]
     if microtransit_run == "micro_only":
         T_F_network = initial_super_network["walk_only"]  # I-53 (a2), 2026-12-05
+    if microtransit_run == "frt_only":
+        # no microtransit (I-54, 2026-12-05): the FRT-only network at the scenario's headway in every period and
+        # iteration, like a "micro" traveler outside the operating periods
+        return T_F_network, initial_super_network["frt_scenario"][headway]
     if iteration == 0:
         if microtransit_run == "micro":
             if time_period in operating_periods:

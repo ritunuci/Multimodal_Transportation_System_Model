@@ -75,6 +75,7 @@ Paths are relative to the codebase root.
 | I-50 | Mode switches are about 15 % lower in sample runs than in the full run, more than sampling explains | Low | Open (to look into) | 2026-11-27 |
 | I-51 | A traveler's random draw depends on the number and order of the travelers, so sample and full runs differ traveler by traveler | Medium | Closed (2026-11-27; kept as it is) | 2026-11-27 |
 | I-53 | The `micro_only` scenario could not run: its network was missing and not per time period; travelers without a car stop it | Low | Closed (2026-12-05) | 2026-12-05 |
+| I-54 | FRT alone (without microtransit) could not be run as a scenario of its own; only as the base case of a `micro` run | Low | Closed (2026-12-05) | 2026-12-05 |
 
 ---
 
@@ -529,6 +530,33 @@ Paths are relative to the codebase root.
   with I-51's fixed draws, if that is done.
 
 ## Closed
+
+### I-54: FRT alone (without microtransit) could not be run as a scenario of its own; only as the base case of a `micro` run
+- **Status:** Closed (2026-12-05). **Severity:** Low. **Found:** 2026-12-05, branch `TRA_resubmission` (user's
+  question: run `non_micro` as a separate scenario).
+- **What:** `non_micro` is the base case (FRT at `base_frt_headway` and `base_frt_fare`), computed by a `micro` run
+  alongside its scenario; an FRT design of its own (another headway or fare, no microtransit) could not be run.
+- **Decisions (user, my recommendations):** a new value `frt_only` of `microtransit_running_scenarios` (not
+  `non_micro`, which names the base case's output files); on its own only, since the evaluation file holds one
+  scenario (I-30); the optimizer stays as it is (`micro` only).
+- **Resolution (2026-12-05):** `frt_only` = car against walk + FRT at `frt_headway` and `transit_fare`, in every
+  period, on the FRT-only network the run writes for each headway (as a `micro` traveler outside the operating
+  periods, I-38); no microtransit, no FleetPy. Code: `config.py` (allowed, alone; the model file's description),
+  `scenarios.py` (once per headway), `networks.py` and `paths.py` (the network), `model.py` (results after the
+  first iteration: nothing changes between iterations), `results.py` (microtransit values 0, FleetPy's result
+  files not read, divisions by microtransit totals guarded, labels as the base column, the base column written,
+  the FRT ridership file under `frt_only`).
+- **Tests (10 % sample, `demand_upscaling` off):**
+  - `frt_only` at the base design (headway 20, fare 2.5; 47 s; copy `output/frt_only_base_10pct_2026-12-05/`):
+    the scenario column equals the base column in 69 of 72 lines; different only the label `microtransit`, `cnvrg`
+    (`[]`: no convergence test) and `F_mode_share` (an old difference of definition: the base column divides the FRT
+    trips by the travelers, 45 / 4,240, the scenario column the FRT users, 43 / 4,240; the same in every `micro`
+    run). The two FRT ridership files are identical.
+  - `frt_only` at the model file's design (headway 10, fare 3.62; 47 s; copy `output/frt_only_10pct_2026-12-05/`):
+    FRT trips 45 -> 76, car users 3,564 -> 3,542, FRT operating cost 2,352 -> 4,704 $, FRT wait 573 -> 288 s,
+    logsum increase 314.2, mode switches 23 (run before the `sub_per_M_rider` fix: 999 there, 0 since).
+  - The normal `micro` run (copy `output/i54_micro_10pct_2026-12-05/`) equals `i35_10pct_2026-12-04` in every file
+    the reference compares.
 
 ### I-53: The `micro_only` scenario could not run: its network was missing and not per time period; travelers without a car stop it
 - **Status:** Closed (2026-12-05); until then Decision needed. **Severity:** Low (no run uses `micro_only`; the user does not plan to). **Found:**

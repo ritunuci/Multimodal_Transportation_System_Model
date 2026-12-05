@@ -2106,6 +2106,15 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   itself. Until then another value stopped the run in the path search without a clear message. Tested with
   config copies: `non_micro`, `bogus`, `micro;micro` stop; `micro;micro_only` and `micro` are accepted.
 
+## I-54: `frt_only`, FRT alone as a scenario (branch, 2026-12-05)
+
+- User's request, my recommendations taken: `microtransit_running_scenarios` `frt_only` (on its own) runs car
+  against walk + FRT at `frt_headway` and `transit_fare`, without microtransit and FleetPy, one iteration, with
+  the base case beside it; the optimizer unchanged.
+- Tests on the 10 % sample: at the base design the scenario column equals the base column (69 of 72 lines; the
+  others: label, `cnvrg`, and an old difference in `F_mode_share`'s definition); at headway 10 and fare 3.62 FRT
+  trips 45 -> 76, subsidy 2,240 -> 4,429 $; the `micro` run unchanged. Details in `open_issues.md`, I-54.
+
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
 The user may consider this later; nothing has been done. After rows 2i and 2j the microtransit path searches take

@@ -131,10 +131,14 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
     F_oper_cost_base += F_gas_cost_base  # Ritun Jan 7, 2024: add base F gas cost calculation
 
     M_mode_operating_cost = M_operating_hrs * fleet_size * config.PARAMETERS[gp.G_MICRO_OPERATING_COST_PER_VEH_HOUR]  # microtransit operating cost $130/veh-hour
+    no_micro = microtransit_run == "frt_only"  # no microtransit, no FleetPy (I-54, 2026-12-05)
+    if no_micro:
+        M_mode_operating_cost = 0
     # the FRT link ridership of the scenario and of the base case; not for "micro_only", which has no FRT (since
-    # 2026-12-05, I-53: until then it wrote both files, all zeros, under the names of the "micro" run, replacing them)
-    if microtransit_run == "micro":
-        output_metrics.write_fixed_transit_link_vmt(study_area,fleet_size,M_operating_hrs,headway,virstop,transit_link_vmt,transit_link_pax,microtransit="micro")
+    # 2026-12-05, I-53: until then it wrote both files, all zeros, under the names of the "micro" run, replacing them);
+    # "frt_only" under its own name (I-54)
+    if microtransit_run in ("micro", "frt_only"):
+        output_metrics.write_fixed_transit_link_vmt(study_area,fleet_size,M_operating_hrs,headway,virstop,transit_link_vmt,transit_link_pax,microtransit=microtransit_run)
         output_metrics.write_fixed_transit_link_vmt(study_area,fleet_size,M_operating_hrs,headway,virstop,off_micro_transit_link_vmt,off_micro_transit_link_pax,microtransit="non_micro")
 
 
@@ -293,7 +297,9 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
     # scenario's headway and fare. Its rows use the base headway's cost, vehicle miles and headway label. Not yet:
     # the file names (hw_<scenario headway>). (The wghted_acc_emp_* columns were removed on 2026-11-24.)
     #under every different fixed route transit headway, we need to calculate the cost again
-    if (num_virstop_scen==1) and (num_fleet_size_scen==1) and (num_operating_periods_scen==1) and (microtransit_run=="micro") and (repositioning==True):
+    # the base case also for "frt_only" (I-54, 2026-12-05), whose scenario runs once
+    if (num_virstop_scen==1) and (num_fleet_size_scen==1) and (num_operating_periods_scen==1) and (
+            (microtransit_run=="micro" and repositioning==True) or microtransit_run == "frt_only"):
         #calculate off_micro metrics
         off_micro_F_revenue=base.off_micro_F_trips*config.BASE_FRT_FARE
         if base.off_micro_F_trips==0:
@@ -489,13 +495,22 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
 
     #calculate the turn-on micro transit scenario
 
-    util_rate, veh_occ, total_vmt, empty_vkm, avg_speed_mph = output_metrics.get_fleetpy_eval_output_metrics(repositioning)
+    if no_micro:  # FleetPy did not run; its result files are from an earlier run (I-54)
+        util_rate, veh_occ, total_vmt, empty_vkm, avg_speed_mph = 0, 0, 0, 0, 0
+    else:
+        util_rate, veh_occ, total_vmt, empty_vkm, avg_speed_mph = output_metrics.get_fleetpy_eval_output_metrics(repositioning)
     tt_VMT = totals.VMT_auto + total_vmt + transit_tt_VMT
 
     M_gas_cost = total_vmt * config.M_GAS_PER_MILE
     M_mode_operating_cost += M_gas_cost
 
-    M_sub_per_ridership = (M_mode_operating_cost - M_revenue) / totals.num_M_trips # microtransit subsidy per microtransit trips
+    if no_micro:  # no microtransit trips, miles or cost (I-54): its ratios are 0
+        M_sub_per_ridership = sub_per_M_pax_mile = sub_per_M_VMT = PMT_VMT_ratio_M = 0
+    else:
+        M_sub_per_ridership = (M_mode_operating_cost - M_revenue) / totals.num_M_trips # microtransit subsidy per microtransit trips
+        sub_per_M_pax_mile = (M_mode_operating_cost-M_revenue)/(totals.VMT_M)
+        sub_per_M_VMT = (M_mode_operating_cost - M_revenue) / (total_vmt)
+        PMT_VMT_ratio_M = totals.VMT_M/total_vmt
     tt_sub = (F_oper_cost + M_mode_operating_cost - F_revenue - M_revenue)
     tt_sub_per_ridership = tt_sub / (totals.num_F_trips + totals.num_M_trips)
 
@@ -517,6 +532,8 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
         sub_per_M_rider=(M_mode_operating_cost-M_revenue)/(totals.pure_M_user+totals.M_F_user)
     else:
         sub_per_M_rider = 999
+    if no_micro:  # no microtransit (I-54): 0 like the other microtransit ratios and the base column
+        sub_per_M_rider = 0
 
     if (totals.pure_M_user+totals.M_F_user) != 0:
         avg_M_fare = M_revenue/(totals.pure_M_user+totals.M_F_user)
@@ -543,6 +560,8 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
         sub_per_F_VMT = (F_oper_cost - F_revenue)/(transit_tt_VMT)
 
 
+    if no_micro:  # labels as in the base column (I-54)
+        repositioning, virstop, fleet_size, operating_periods = str(False), 0, 0, 0
     evaluation.set_column(EVALUATION_SCENARIO_COLUMN, {"study_area":study_area,"repositioning":repositioning,"microtransit":microtransit_run,"hdwy (min)": headway, "vir_stop (%)": virstop, "flt_sz": fleet_size, "op_periods": operating_periods,
          "tt_agents": tt_num_agents,"car_users": totals.num_car_trips,  "car_mode_share (%)": totals.num_car_trips/tt_num_agents,
          "trsit_mode_users (W_M_F)": totals.num_transit_users ,"transit_mode_share (%)":totals.num_transit_users/tt_num_agents,"pure_M_users":totals.pure_M_user,"M_trips":totals.num_M_trips,"M_mode_share (%)":totals.pure_M_user/tt_num_agents,
@@ -550,8 +569,8 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
           "walk_users":num_W,"M_pls_F_users":totals.M_F_user,"M_pls_F_mode_share (%)":totals.M_F_user/tt_num_agents, "F_oper_cost ($)": F_oper_cost,
          "M_oper_cost ($)": M_mode_operating_cost,"F_revenue ($)":F_revenue,"M_revenue ($)":M_revenue,"Total_T_revenue ($)":F_revenue+M_revenue,"tot_sub ($)":tt_sub,
           "sub_per_F_trip ($)":F_sub_per_ridership,"sub_per_F_rider ($)":sub_per_F_rider, "sub_per_M_trip ($)":M_sub_per_ridership,"sub_per_M_rider ($)":sub_per_M_rider,"sub_per_T_trip ($)":tt_sub_per_ridership,
-          "sub_per_T_rider ($)":tt_sub/(totals.pure_F_user+totals.pure_M_user+totals.M_F_user),"sub_per_M_pax_mile ($/mi)":(M_mode_operating_cost-M_revenue)/(totals.VMT_M),"sub_per_F_pax_mile ($/mi)":sub_per_F_pax_mile,"sub_per_T_pax_mile ($/mi)":(tt_sub)/(totals.VMT_M+totals.VMT_F),
-          "sub_per_M_VMT ($/mi)": (M_mode_operating_cost - M_revenue) / (total_vmt),"sub_per_F_VMT ($/mi)": sub_per_F_VMT,"sub_per_T_VMT ($/mi)": (tt_sub) / (total_vmt + transit_tt_VMT),
+          "sub_per_T_rider ($)":tt_sub/(totals.pure_F_user+totals.pure_M_user+totals.M_F_user),"sub_per_M_pax_mile ($/mi)":sub_per_M_pax_mile,"sub_per_F_pax_mile ($/mi)":sub_per_F_pax_mile,"sub_per_T_pax_mile ($/mi)":(tt_sub)/(totals.VMT_M+totals.VMT_F),
+          "sub_per_M_VMT ($/mi)": sub_per_M_VMT,"sub_per_F_VMT ($/mi)": sub_per_F_VMT,"sub_per_T_VMT ($/mi)": (tt_sub) / (total_vmt + transit_tt_VMT),
           # gas only: the out-of-pocket total without the transit fares and (since 2026-11-19) parking
           "tt_auto_gas_cost ($)":total_op_cost-(F_revenue+M_revenue)-total_parking_cost,"auto_gas_cost_per_mile ($/mi)":(total_op_cost-(F_revenue+M_revenue)-total_parking_cost)/totals.VMT_auto,
            "avg_M_fare": avg_M_fare, "avg_F_fare":avg_F_fare,"avg_T_fare":avg_T_fare, "avg_auto_gas_cost":(total_op_cost-(F_revenue+M_revenue)-total_parking_cost)/totals.num_car_trips,
@@ -559,7 +578,7 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
           "tt_o_pckt_cost ($)": total_op_cost,"tt_mob_lgsm_inc_with_micro": total_mob_increase,"tt_gen_cost":tt_gen_cost,
           "tt_mode_switch": total_switch_mode, "M_avg_wait_time (s)": avg_M_wait_time,
           "F_avg_wait_time (s)": avg_F_wait_time, "avg_walk_time (s)":avg_walk_time,"tt_walk_time (h)":total_walk_time/3600,
-          "car_VMT (mi)":totals.VMT_auto,"M_VMT (mi)":total_vmt,"M_PMT (mi)":totals.VMT_M,"M_PMT/M_VMT":totals.VMT_M/total_vmt,"F_VMT (mi)":transit_tt_VMT,"F_PMT (mi)":totals.VMT_F,"F_PMT/F_VMT":PMT_VMT_ratio_F,"tt_VMT (mi)":tt_VMT,"tt_walk_dist (mi)":totals.VMT_W,
+          "car_VMT (mi)":totals.VMT_auto,"M_VMT (mi)":total_vmt,"M_PMT (mi)":totals.VMT_M,"M_PMT/M_VMT":PMT_VMT_ratio_M,"F_VMT (mi)":transit_tt_VMT,"F_PMT (mi)":totals.VMT_F,"F_PMT/F_VMT":PMT_VMT_ratio_F,"tt_VMT (mi)":tt_VMT,"tt_walk_dist (mi)":totals.VMT_W,
             "M_util_rate (%)":util_rate,"M_veh_occ":veh_occ,"M_avg_speed (mph)":avg_speed_mph,"cnvrg (iter, sm_sq_per_diff)":iter_sum_sq_per_diff, "fleetpy_wait": last_fleetpy_wait_time, "rejection_rate": last_rejection_rate,
             **sample_line})
 

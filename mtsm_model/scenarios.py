@@ -211,6 +211,12 @@ def scenarios(cfg, area, log_f):
                         for microtransit_run in config.MICROTRANSIT_RUNNING_SCENARIOS:
                             if microtransit_run == "micro_only" and num_headway_scen>1:
                                 continue
+                            # frt_only (I-54, 2026-12-05): no microtransit, so once per headway, whatever the
+                            # virtual stops, fleet sizes, operating periods and repositioning
+                            if microtransit_run == "frt_only" and (
+                                    num_virstop_scen > 1 or num_fleet_size_scen > 1 or num_operating_periods_scen > 1
+                                    or repositioning != config.REPOSITIONING_LIST[0]):
+                                continue
                             else:
                                 # (a branch "if len(sys.argv) > 1: fleetpy.run_scenarios(*sys.argv)" from FleetPy's
                                 # example script was removed on 2026-11-11: it handed --config to FleetPy)
