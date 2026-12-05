@@ -24,6 +24,35 @@ def initial_micro_files(study_area, headway, virstop):
     return {p: (base + ".csv" if src == whole_day else f"{base}_{p}.csv") for p, src in templates.items()}
 
 
+def initial_micro_only_files(study_area, virstop):
+    """{period: the "micro_only" scenario network at `virstop`}, in initial_network/: file 3 without its FRT links,
+    written by write_micro_only_networks; one file initial_super_network_micro_only_virstop_<v>.csv for every period
+    when file 3 is one network for the whole day, else one per period, ..._virstop_<v>_<P>.csv (since 2026-12-05,
+    I-53; until then always the whole-day name, a file that no run wrote and no study area supplied)"""
+    paths = mtsm.area_paths(study_area)
+    templates = paths.micro_network_files(virstop, config.TIME_PERIODS)
+    base = os.path.join(paths.initial_network_dir, f"initial_super_network_micro_only_virstop_{virstop}")
+    whole_day = paths.super_network_micro_file(virstop)
+    return {p: (base + ".csv" if src == whole_day else f"{base}_{p}.csv") for p, src in templates.items()}
+
+
+def write_micro_only_networks(study_area, virstops):
+    """Write the "micro_only" scenario networks (microtransit without FRT) for each share in `virstops`: file 3 of
+    each period without its FRT links (link types 1 and 2); every other link copied unchanged. Since 2026-12-05
+    (I-53): the area supplies no network of its own for micro_only (TRA's micro_only files are exactly file 3
+    without types 1 and 2). The headway does not matter: the FRT links are dropped."""
+    for virstop in virstops:
+        templates = mtsm.area_paths(study_area).micro_network_files(virstop, config.TIME_PERIODS)
+        outputs = initial_micro_only_files(study_area, virstop)
+        for template, output in dict.fromkeys(zip(templates.values(), outputs.values())):
+            with open(template, newline='') as f_in, open(output, 'w', newline='') as f_out:
+                reader, writer = csv.reader(f_in), csv.writer(f_out)
+                header = next(reader)
+                writer.writerow(header)
+                i_type = header.index("link_type")
+                writer.writerows(row for row in reader if int(float(row[i_type])) not in (1, 2))
+
+
 def initial_frt_file(study_area, headway):
     """the scenario's FRT-only network at `headway`, in initial_network/: initial_super_network_non_micro_hw_<h>.csv.
     Read since 2026-11-24 (I-38) for the scenario's travelers outside the microtransit operating periods."""

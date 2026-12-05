@@ -69,7 +69,8 @@ def networks_for_traveler(microtransit_run, iteration, time_period, operating_pe
                 T_micro_network = initial_super_network["frt_scenario"][headway]  # I-38: was T_F_network
         if microtransit_run == "micro_only":
             if time_period in operating_periods:
-                T_micro_network = initial_super_network["micro_only"][virstop][M_operating_hrs]
+                # the traveler's period (per-period micro_only networks since 2026-12-05, I-53)
+                T_micro_network = initial_super_network["micro_only"][virstop][M_operating_hrs][time_period]
             else:
                 T_micro_network = auto_network
 

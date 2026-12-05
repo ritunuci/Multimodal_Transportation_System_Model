@@ -28,11 +28,12 @@ def read_iteration_networks(area, scen, iteration, converged):
     final_super_network, final_super_network_dir = area.final_super_network, area.final_super_network_dir
 
     if microtransit_run == "micro_only":
+        if iteration == 0:
+            # {time period: network} (since 2026-12-05, I-53; until then one network, read again for each period); the
+            # microtransit links (car time in the files) x initial_detour_factor (I-35, 2026-12-04)
+            initial_super_network[microtransit_run][virstop][M_operating_hrs] = read_period_networks(initial_super_network_dir[microtransit_run][virstop][M_operating_hrs], config.INITIAL_DETOUR_FACTOR)
         for time_period in time_periods:
-            if iteration == 0:
-                # the microtransit links (car time in the files) x initial_detour_factor (I-35, 2026-12-04)
-                initial_super_network[microtransit_run][virstop][M_operating_hrs] = n_a.read_super_network(initial_super_network_dir[microtransit_run][virstop][M_operating_hrs], config.INITIAL_DETOUR_FACTOR)
-            else:
+            if iteration > 0:
                 final_super_network[microtransit_run][virstop][M_operating_hrs][time_period][fleet_size]=n_a.read_super_network(final_super_network_dir[microtransit_run][virstop][M_operating_hrs][time_period][fleet_size])
     elif microtransit_run=="micro":
         if iteration == 0:

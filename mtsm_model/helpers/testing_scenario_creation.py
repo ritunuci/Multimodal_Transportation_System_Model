@@ -30,7 +30,10 @@ def scen_create(microtransit_setup_scenarios,virtual_stop_scenarios,operating_pe
                     final_super_network_dir[microtransit][virstop][M_operating_hrs] = OrderedDict()
                     final_super_network[microtransit][virstop][M_operating_hrs] = OrderedDict()
 
-                    initial_super_network_dir[microtransit][virstop][M_operating_hrs] = os.path.join(initial_network_folder, "initial_super_network_%s_virstop_%s.csv" % (str(microtransit), str(virstop)))  # initial_super_network[microtransit][headway][virstop][time_period]=n_a.read_super_network(initial_super_network_dir)
+                    # {time period: file}, file 3 without the FRT links (since 2026-12-05, I-53; until then the file
+                    # initial_super_network_micro_only_virstop_<v>.csv, which no run wrote)
+                    initial_super_network_dir[microtransit][virstop][M_operating_hrs] = (
+                        init_net.initial_micro_only_files(study_area, virstop))
 
                     for time_period in time_periods:
                         final_super_network_dir[microtransit][virstop][M_operating_hrs][time_period] = OrderedDict()

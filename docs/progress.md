@@ -2080,6 +2080,16 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   choices, fleet values and subsidy unchanged (7 probabilities moved beyond the 0.05 threshold, the draws kept
   the modes); logsum increase +24.9 %. Details in `open_issues.md`, I-35.
 
+## I-53: the `micro_only` branch runs (branch, 2026-12-05)
+
+- User's request: make `micro_only` usable (not to be used now). Its network is derived by the run from file 3
+  without the FRT links, per period (TRA's `micro_only` files are exactly that, with the old x 1.4; not moved
+  in). The `micro_only` code reads the traveler's period; two result-writing faults fixed (division by the FRT
+  vehicle miles; FRT ridership files written under the `micro` names).
+- Tests: a `micro_only` run on the 10 % sample without its travelers without a car runs through (copy
+  `output/micro_only_test_2026-12-05/`); the normal 10 % run is unchanged (31 files identical to
+  `i35_10pct_2026-12-04`). Open: travelers without a car still stop a `micro_only` run (decision needed, I-53).
+
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
 The user may consider this later; nothing has been done. After rows 2i and 2j the microtransit path searches take

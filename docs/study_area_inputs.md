@@ -364,8 +364,11 @@ and the FRT ridership files); in `fleetpy/`: the demand handed to FleetPy and Fl
 
 ## Not supported for a new study area (for now)
 
-- `micro_only` (microtransit without FRT): it needs a network `initial_super_network_micro_only_virstop_<v>.csv`
-  that no study area has (I-13).
+- `micro_only` (microtransit without FRT): since 2026-12-05 (I-53) the run derives its network from file 3 (without
+  the FRT links, per period), so it needs no input of its own; until then it needed a network
+  `initial_super_network_micro_only_virstop_<v>.csv` that no study area had (I-13). It still stops when a traveler
+  has no car (no mode outside the operating periods; I-53, decision needed), so it cannot run on Lemon Grove's
+  demand.
 - Networks per time period (I-35): supported since 2026-11-24 for files 3 and 5 (sections 3 and 5) and FleetPy's
   network (step 5 of `docs/period_networks_and_car_availability_plan.md`).
 

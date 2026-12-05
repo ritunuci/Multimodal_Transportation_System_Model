@@ -131,8 +131,11 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
     F_oper_cost_base += F_gas_cost_base  # Ritun Jan 7, 2024: add base F gas cost calculation
 
     M_mode_operating_cost = M_operating_hrs * fleet_size * config.PARAMETERS[gp.G_MICRO_OPERATING_COST_PER_VEH_HOUR]  # microtransit operating cost $130/veh-hour
-    output_metrics.write_fixed_transit_link_vmt(study_area,fleet_size,M_operating_hrs,headway,virstop,transit_link_vmt,transit_link_pax,microtransit="micro")
-    output_metrics.write_fixed_transit_link_vmt(study_area,fleet_size,M_operating_hrs,headway,virstop,off_micro_transit_link_vmt,off_micro_transit_link_pax,microtransit="non_micro")
+    # the FRT link ridership of the scenario and of the base case; not for "micro_only", which has no FRT (since
+    # 2026-12-05, I-53: until then it wrote both files, all zeros, under the names of the "micro" run, replacing them)
+    if microtransit_run == "micro":
+        output_metrics.write_fixed_transit_link_vmt(study_area,fleet_size,M_operating_hrs,headway,virstop,transit_link_vmt,transit_link_pax,microtransit="micro")
+        output_metrics.write_fixed_transit_link_vmt(study_area,fleet_size,M_operating_hrs,headway,virstop,off_micro_transit_link_vmt,off_micro_transit_link_pax,microtransit="non_micro")
 
 
     print("The program is converged.")
@@ -534,6 +537,10 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
         sub_per_F_pax_mile =(F_oper_cost-F_revenue)/(totals.VMT_F)
     else:
         sub_per_F_pax_mile = 999
+    if microtransit_run == "micro_only":  # no FRT, so no FRT vehicle miles (since 2026-12-05, I-53: was a division
+        sub_per_F_VMT = 0                  # by 0); 0 as F_sub_per_ridership and PMT_VMT_ratio_F above
+    else:
+        sub_per_F_VMT = (F_oper_cost - F_revenue)/(transit_tt_VMT)
 
 
     evaluation.set_column(EVALUATION_SCENARIO_COLUMN, {"study_area":study_area,"repositioning":repositioning,"microtransit":microtransit_run,"hdwy (min)": headway, "vir_stop (%)": virstop, "flt_sz": fleet_size, "op_periods": operating_periods,
@@ -544,7 +551,7 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
          "M_oper_cost ($)": M_mode_operating_cost,"F_revenue ($)":F_revenue,"M_revenue ($)":M_revenue,"Total_T_revenue ($)":F_revenue+M_revenue,"tot_sub ($)":tt_sub,
           "sub_per_F_trip ($)":F_sub_per_ridership,"sub_per_F_rider ($)":sub_per_F_rider, "sub_per_M_trip ($)":M_sub_per_ridership,"sub_per_M_rider ($)":sub_per_M_rider,"sub_per_T_trip ($)":tt_sub_per_ridership,
           "sub_per_T_rider ($)":tt_sub/(totals.pure_F_user+totals.pure_M_user+totals.M_F_user),"sub_per_M_pax_mile ($/mi)":(M_mode_operating_cost-M_revenue)/(totals.VMT_M),"sub_per_F_pax_mile ($/mi)":sub_per_F_pax_mile,"sub_per_T_pax_mile ($/mi)":(tt_sub)/(totals.VMT_M+totals.VMT_F),
-          "sub_per_M_VMT ($/mi)": (M_mode_operating_cost - M_revenue) / (total_vmt),"sub_per_F_VMT ($/mi)": (F_oper_cost - F_revenue)/(transit_tt_VMT),"sub_per_T_VMT ($/mi)": (tt_sub) / (total_vmt + transit_tt_VMT),
+          "sub_per_M_VMT ($/mi)": (M_mode_operating_cost - M_revenue) / (total_vmt),"sub_per_F_VMT ($/mi)": sub_per_F_VMT,"sub_per_T_VMT ($/mi)": (tt_sub) / (total_vmt + transit_tt_VMT),
           # gas only: the out-of-pocket total without the transit fares and (since 2026-11-19) parking
           "tt_auto_gas_cost ($)":total_op_cost-(F_revenue+M_revenue)-total_parking_cost,"auto_gas_cost_per_mile ($/mi)":(total_op_cost-(F_revenue+M_revenue)-total_parking_cost)/totals.VMT_auto,
            "avg_M_fare": avg_M_fare, "avg_F_fare":avg_F_fare,"avg_T_fare":avg_T_fare, "avg_auto_gas_cost":(total_op_cost-(F_revenue+M_revenue)-total_parking_cost)/totals.num_car_trips,

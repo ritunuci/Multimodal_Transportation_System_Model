@@ -174,6 +174,9 @@ def scenarios(cfg, area, log_f):
     """Yield the scenarios of the study area, in the order of the old nested loops. log_f: FleetPy's log file, emptied
     before each scenario."""
     study_area = area.study_area
+    if "micro_only" in config.MICROTRANSIT_RUNNING_SCENARIOS:
+        # the micro_only networks: file 3 without the FRT links (since 2026-12-05, I-53)
+        init_net.write_micro_only_networks(study_area, config.VIRTUAL_STOP_SCENARIOS)
     for repositioning in config.REPOSITIONING_LIST:
 
         # the fare structure: the former fare scenario 10, the only one (docs/progress.md, "Only fare scenario 10"); its

@@ -312,7 +312,9 @@ def update_network_files(repositioning,microtransit,headway,virstop,M_operating_
         for time_period in time_periods:
             final_super_network_dir = os.path.join(final_network_folder,"final_super_network_%s_fsize_%s_ophr_%s_%s_virstop_%s.csv" % (str(microtransit), str(fleet_size),str(M_operating_hrs), str(time_period), str(virstop)))
 
-            initial_super_network_dir = os.path.join(initial_network_folder, "initial_super_network_%s_virstop_%s.csv" % (str(microtransit), str(virstop)))  # initial_super_network[microtransit][headway][virstop][time_period]=n_a.read_super_network(initial_super_network_dir)
+            # the period's micro_only network (since 2026-12-05, I-53; until then
+            # initial_super_network_micro_only_virstop_<v>.csv for every period, a file that no run wrote)
+            initial_super_network_dir = init_net.initial_micro_only_files(study_area, virstop)[time_period]
 
 
             with open(final_super_network_dir, 'w+', newline='') as csvfile:

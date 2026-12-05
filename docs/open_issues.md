@@ -74,6 +74,7 @@ Paths are relative to the codebase root.
 | I-52 | FleetPy's repositioning (`AlonsoMoraRepositioning`) stopped with a `TypeError`: Gurobi's old `addConstr(lhs, sense, rhs, name)` form | High | Closed (2026-11-27) | 2026-11-27 |
 | I-50 | Mode switches are about 15 % lower in sample runs than in the full run, more than sampling explains | Low | Open (to look into) | 2026-11-27 |
 | I-51 | A traveler's random draw depends on the number and order of the travelers, so sample and full runs differ traveler by traveler | Medium | Closed (2026-11-27; kept as it is) | 2026-11-27 |
+| I-53 | The `micro_only` scenario could not run: its network was missing and not per time period; travelers without a car stop it | Low | Decision needed (network and code fixed on the branch `TRA_resubmission` 2026-12-05; open: the travelers without a car) | 2026-12-05 |
 
 ---
 
@@ -526,6 +527,42 @@ Paths are relative to the codebase root.
   The cause was not traced.
 - **To do:** find how a mode switch is counted and why it falls in sample runs, e.g. by repeating the 25 % run
   with I-51's fixed draws, if that is done.
+
+### I-53: The `micro_only` scenario could not run: its network was missing and not per time period; travelers without a car stop it
+- **Status:** Decision needed. **Severity:** Low (no run uses `micro_only`; the user does not plan to). **Found:**
+  2026-12-05, branch `TRA_resubmission` (user's request: make the `micro_only` branch usable while at I-35).
+- **What was wrong:** (1) the run read `initial_network/initial_super_network_micro_only_virstop_<v>.csv`, which no
+  run wrote and no study area supplied (`docs/study_area_inputs.md`, "Not supported"); (2) the `micro_only` code
+  read one network for the whole day (iteration 0, `paths.networks_for_traveler`, `update_network_files`), not the
+  period networks of I-35; (3) writing the results divided by the FRT vehicle miles (0 without FRT:
+  `ZeroDivisionError` at `sub_per_F_VMT`); (4) it wrote the FRT ridership files, all zeros, under the names of the
+  `micro` run, replacing that run's files when both run in one call (`micro;micro_only`).
+- **Assessed (2026-12-05):** TRA's `micro_only` networks (`new_LG_data/lemon_grove/super_network/`, per period, for
+  the shares 50, 75, 100) are exactly TRA's `micro` networks without the FRT links (types 1 and 2; checked for all
+  five periods at 75 %), with the microtransit links at car time x 1.4 (I-35). So they are not moved in: the run
+  derives the network from file 3, which keeps it consistent with file 3 and with I-35 and needs no new input.
+- **Fixed (2026-12-05):** (1)+(2) `update_initial_network.write_micro_only_networks`: file 3 of each period without
+  its type-1 and type-2 links, written to `initial_network/initial_super_network_micro_only_virstop_<v>_<P>.csv`
+  (one whole-day file when file 3 is one) when `micro_only` is in `microtransit_running_scenarios`
+  (`scenarios.scenarios`); `initial_micro_only_files` names them; `testing_scenario_creation`, `networks` (iteration
+  0 per period, x `initial_detour_factor`), `paths.networks_for_traveler` and `update_network_files` use the
+  traveler's period. Checked: the derived files equal TRA's `micro_only` files except the type-4 times (TRA's =
+  ours x 1.4). (3) `sub_per_F_VMT` is 0 for `micro_only`, like `sub_per_F_trip` and `F_PMT/F_VMT`. (4) The FRT
+  ridership files are written only for `micro`.
+- **Tests:** a `micro_only` run on the 10 % sample without its 116 travelers without a car (see below; config copy
+  with `microtransit_running_scenarios` `micro_only`; 5:21; copy `output/micro_only_test_2026-12-05/`): runs
+  through, 6 iterations; 4,125 travelers: 3,569 car, 98 microtransit, 458 walk; FleetPy serves all 98 requests,
+  utilisation 11.2 %; FRT values 0; the base column empty (no base case for `micro_only`, as before; I-30). A second
+  run with the last fix gives identical results and leaves the FRT ridership files alone. The normal 10 % run
+  (`micro`; copy `output/i53_micro_10pct_2026-12-05/`) equals `i35_10pct_2026-12-04` in every file the reference
+  compares (31; only FleetPy's log and computing times differ), so `micro` runs do not change.
+- **Open, decision needed: travelers without a car.** `micro_only` offers no transit outside the microtransit
+  operating periods, so such a traveler has no mode there, and the run stops at startup if any traveler has no car
+  (`scenarios.load_study_area`; decision 6 of `docs/period_networks_and_car_availability_plan.md`). Lemon Grove's
+  demand has 1,328 of 42,698 (3.1 %; 116 in the 10 % sample), so `micro_only` still cannot run on it. Options:
+  (a1) they walk outside the operating periods (a walk-only path); (a2) walking is the non-car option of every
+  traveler outside the operating periods (as in `micro`, where pure walking counts as transit); (b) they are left
+  out of `micro_only` runs; (c) keep the stop.
 
 ## Closed
 
