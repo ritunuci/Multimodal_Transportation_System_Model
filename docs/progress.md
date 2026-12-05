@@ -2121,6 +2121,18 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   scenario column's FRT users / travelers; now both the latter. 10 % `micro` run: only that value changes
   (1.061 % -> 1.014 %); `frt_only` at the base design now equals the base column except the label and `cnvrg`.
 
+## `frt_only` on the full demand (branch, 2026-12-05)
+
+- At the base design (headway 20, fare 2.5): 0:06:28; 42,380 travelers: 35,596 car, 388 FRT, 6,396 walk;
+  `tot_sub` 1,337.02 $. Scenario = base column (except the label and `cnvrg`); the base column = the full `micro`
+  run's of 2026-11-27 except `F_mode_share` (I-55). Copy `output/frt_only_base_full_2026-12-05/`; I-54.
+
+## `frt_only` at the base design reuses the base case's path (branch, 2026-12-05)
+
+- User's request: no second, identical search per traveler when the `frt_only` scenario has the base case's
+  network and fare (`paths.same_search`, `paths.micro_from_frt`). Full demand 0:06:28 -> 0:03:48, results
+  identical; 10 % identical; `micro` unchanged. I-54.
+
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
 The user may consider this later; nothing has been done. After rows 2i and 2j the microtransit path searches take

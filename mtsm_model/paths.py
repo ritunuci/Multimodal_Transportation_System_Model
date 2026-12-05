@@ -35,6 +35,10 @@ class FrtPath:
     time_path: Any
     time_path_all_: Any  # (node, time, link_type, route) from origin to destination
     dist_path_all_: Any  # (node, dist, link_type, route) from origin to destination
+    # the FRT and microtransit fares, kept since 2026-12-05 so that an "frt_only" scenario at the base design can
+    # reuse this path as its own (micro_from_frt)
+    F_fare_visited_temp: Any = None
+    M_fare_visited_temp: Any = None
 
 
 @dataclass
@@ -114,7 +118,7 @@ def frt_path(study_area, T_F_network, agent, cfg, total_rejection_penalty, itera
     transit_time_path_all_F = time_path_F
     transit_dist_path_all_F = dist_path_F
     frt = FrtPath(visited_temp_F, time_visited_temp_F, dist_visited_temp_F, fare_visited_temp_F, path_F, time_path_F,
-                  transit_time_path_all_F, transit_dist_path_all_F)
+                  transit_time_path_all_F, transit_dist_path_all_F, F_fare_visited_temp_F, M_fare_visited_temp_F)
     return frt
 
 
@@ -128,13 +132,31 @@ def micro_path(study_area, T_micro_network, agent, cfg, total_rejection_penalty,
                      M_fare_visited_temp, transit_time_path_all_, transit_dist_path_all_)
 
 
+def same_search(network_a, fare_a, network_b, fare_b):
+    """True if a transit search gives the same result on network_a at fare_a as on network_b at fare_b: the same fare
+    and, at every node, the same outgoing links in the same order (the order decides between paths of equal cost).
+    Since 2026-12-05: an "frt_only" scenario at the base design then reuses the base case's path (micro_from_frt)."""
+    return fare_a == fare_b and n_a.out_links(network_a) == n_a.out_links(network_b)
+
+
+def micro_from_frt(frt):
+    """The base case's walk + FRT path (a dest_only FrtPath) as the scenario's path, without a second search: for
+    an "frt_only" scenario whose network and fare are the base case's (same_search; since 2026-12-05). The values are
+    those of that search, so they equal what micro_path would return."""
+    return MicroPath(frt.visited_temp, frt.time_visited_temp, frt.dist_visited_temp, frt.fare_visited_temp,
+                     frt.F_fare_visited_temp, frt.M_fare_visited_temp, frt.time_path_all_, frt.dist_path_all_)
+
+
 def dest_only(p, dest):
     """A copy of an AutoPath or FrtPath with only what is read after the search: the values at the destination (as
     one-entry dicts) and the trajectories. path and time_path are dropped. The full result takes about 0.25 MB per
     traveler; the copy is kept for all iterations of a scenario."""
+    # an FrtPath's FRT and microtransit fares too (kept since 2026-12-05)
+    fares = {f: {dest: getattr(p, f)[dest]} for f in ("F_fare_visited_temp", "M_fare_visited_temp")
+             if getattr(p, f, None) is not None}
     return replace(p, visited_temp={dest: p.visited_temp[dest]}, time_visited_temp={dest: p.time_visited_temp[dest]},
                    dist_visited_temp={dest: p.dist_visited_temp[dest]}, fare_visited_temp={dest: p.fare_visited_temp[dest]},
-                   path=None, time_path=None)
+                   path=None, time_path=None, **fares)
 
 
 def check_frt_network_reusable(T_F_network):

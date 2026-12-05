@@ -35,6 +35,13 @@ def run_iteration(cfg, area, scen, *, iteration, state, base, iter_choice_prob, 
 
     if not fixed_paths:
         paths.check_frt_network_reusable(initial_super_network["non_micro"][config.BASE_FRT_HEADWAY])
+    # an "frt_only" scenario at the base design (the same network and fare as the base case) reuses the base case's
+    # path instead of searching the same path again (since 2026-12-05, user's request)
+    reuse_base_path = microtransit_run == "frt_only" and paths.same_search(
+        initial_super_network["non_micro"][config.BASE_FRT_HEADWAY], config.BASE_FRT_FARE,
+        initial_super_network["frt_scenario"][headway], cfg.transit_fare)
+    if reuse_base_path:
+        print("frt_only at the base design (network and fare of the base case): the base case's paths are reused")
 
     totals = IterationTotals()
 
@@ -93,8 +100,11 @@ def run_iteration(cfg, area, scen, *, iteration, state, base, iter_choice_prob, 
                 parking_dur, bt_c_gas, auto, frt = fixed_paths[rq_id]
                 # walk + microtransit + FRT; for "micro_only" outside the operating periods walk only (since 2026-12-05,
                 # I-53 (a2); until then no path there: transit costs 0, car with probability 1)
-                micro = paths.micro_path(study_area, T_micro_network, agent, cfg, total_rejection_penalty,
-                                         iteration)
+                if reuse_base_path:
+                    micro = paths.micro_from_frt(frt)
+                else:
+                    micro = paths.micro_path(study_area, T_micro_network, agent, cfg, total_rejection_penalty,
+                                             iteration)
 
                 costs = choice.trip_costs(microtransit_run, in_operating_period, auto, parking_dur, bt_c_gas, frt, micro, dest,
                                           time_period)

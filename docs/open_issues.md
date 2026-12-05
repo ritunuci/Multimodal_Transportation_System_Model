@@ -572,6 +572,23 @@ Paths are relative to the codebase root.
     logsum increase 314.2, mode switches 23 (run before the `sub_per_M_rider` fix: 999 there, 0 since).
   - The normal `micro` run (copy `output/i54_micro_10pct_2026-12-05/`) equals `i35_10pct_2026-12-04` in every file
     the reference compares.
+  - **2026-12-05, full demand** (user's request; `frt_only` at the base design, headway 20, fare 2.5; with the I-55
+    fix; copy `output/frt_only_base_full_2026-12-05/`): total run time 0:06:28 (the full `micro` run: about 1 h).
+    42,380 travelers (318 outside the model's day), 1,312 without a car; 35,596 car, 388 FRT (406 rides), 6,396
+    walk; `tot_sub` 1,337.02 $. The scenario column equals the base column except the label and `cnvrg`; the two
+    FRT ridership files are identical. The base column, its individual results and its ridership file equal those
+    of the full `micro` run of 2026-11-27 (`full_demand_current_2026-11-27/`), except `F_mode_share` (I-55: 0.958 %
+    -> 0.916 %).
+  - **2026-12-05, the base case's path reused at the base design (user's request):** an `frt_only` scenario whose
+    network and fare are the base case's searched the same path twice per traveler. Now
+    `paths.same_search` (the same fare, and at every node the same outgoing links in the same order, which decides
+    between paths of equal cost) is checked once per iteration; if true, the scenario takes the base case's path
+    (`paths.micro_from_frt`; the FRT path now also keeps its FRT and microtransit fares). Tests: 10 % at the base
+    design (32 s instead of 47 s; copy `output/reuse_frt_only_base_10pct_2026-12-05/`) identical to the run
+    without the reuse (`i55_frt_only_base_10pct_2026-12-05/`); full demand 0:03:48 instead of 0:06:28 (copy
+    `output/frt_only_base_full_reuse_2026-12-05/`), identical to `frt_only_base_full_2026-12-05/`; the `micro` 10 %
+    run (`reuse_micro_10pct_2026-12-05/`) identical to `i55_micro_10pct_2026-12-05/` (all compared files; only
+    logs and FleetPy's computing times differ).
 
 ### I-53: The `micro_only` scenario could not run: its network was missing and not per time period; travelers without a car stop it
 - **Status:** Closed (2026-12-05); until then Decision needed. **Severity:** Low (no run uses `micro_only`; the user does not plan to). **Found:**
