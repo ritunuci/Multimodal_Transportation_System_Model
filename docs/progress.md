@@ -2115,6 +2115,12 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   others: label, `cnvrg`, and an old difference in `F_mode_share`'s definition); at headway 10 and fare 3.62 FRT
   trips 45 -> 76, subsidy 2,240 -> 4,429 $; the `micro` run unchanged. Details in `open_issues.md`, I-54.
 
+## I-55: the base column's FRT mode share counts travelers (branch, 2026-12-05)
+
+- User's decision: fix now on the branch. The base column's `F_mode_share` was FRT rides / travelers, the
+  scenario column's FRT users / travelers; now both the latter. 10 % `micro` run: only that value changes
+  (1.061 % -> 1.014 %); `frt_only` at the base design now equals the base column except the label and `cnvrg`.
+
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
 The user may consider this later; nothing has been done. After rows 2i and 2j the microtransit path searches take

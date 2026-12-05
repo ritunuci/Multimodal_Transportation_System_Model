@@ -76,6 +76,7 @@ Paths are relative to the codebase root.
 | I-51 | A traveler's random draw depends on the number and order of the travelers, so sample and full runs differ traveler by traveler | Medium | Closed (2026-11-27; kept as it is) | 2026-11-27 |
 | I-53 | The `micro_only` scenario could not run: its network was missing and not per time period; travelers without a car stop it | Low | Closed (2026-12-05) | 2026-12-05 |
 | I-54 | FRT alone (without microtransit) could not be run as a scenario of its own; only as the base case of a `micro` run | Low | Closed (2026-12-05) | 2026-12-05 |
+| I-55 | The base column's `F_mode_share` counted FRT rides, the scenario column's FRT users | Low | Closed (2026-12-05) | 2026-12-05 |
 
 ---
 
@@ -531,6 +532,20 @@ Paths are relative to the codebase root.
 
 ## Closed
 
+### I-55: The base column's `F_mode_share` counted FRT rides, the scenario column's FRT users
+- **Status:** Closed (2026-12-05). **Severity:** Low (one value of the base column; result-changing). **Found:**
+  2026-12-05, branch `TRA_resubmission`, in I-54's test (the same travelers' choices gave 1.06 % and 1.01 %).
+- **What:** the evaluation file's base column (`FRT_only`) computed `F_mode_share` as `F_trips` / travelers (FRT
+  rides, one per boarding, so a traveler changing buses counted twice), the scenario column as `pure_F_users` /
+  travelers; every other share is a share of travelers in both columns. Long-standing, so in `main`'s reference.
+- **Resolution (2026-12-05, user: fix now on the branch):** the base column uses `pure_F_users` / travelers
+  (`results.write_converged_results`). Rechecked on the 10 % sample: `frt_only` at the base design (copy
+  `output/i55_frt_only_base_10pct_2026-12-05/`) now gives a scenario column equal to the base column in 70 of 72
+  lines (different only the label `microtransit` and `cnvrg`); the `micro` run (copy
+  `output/i55_micro_10pct_2026-12-05/`) against `i54_micro_10pct_2026-12-05`: only this value changes, 1.061 % ->
+  1.014 % (43 FRT users instead of 45 rides); every other compared file identical. Part of the branch's new
+  reference.
+
 ### I-54: FRT alone (without microtransit) could not be run as a scenario of its own; only as the base case of a `micro` run
 - **Status:** Closed (2026-12-05). **Severity:** Low. **Found:** 2026-12-05, branch `TRA_resubmission` (user's
   question: run `non_micro` as a separate scenario).
@@ -551,7 +566,7 @@ Paths are relative to the codebase root.
     the scenario column equals the base column in 69 of 72 lines; different only the label `microtransit`, `cnvrg`
     (`[]`: no convergence test) and `F_mode_share` (an old difference of definition: the base column divides the FRT
     trips by the travelers, 45 / 4,240, the scenario column the FRT users, 43 / 4,240; the same in every `micro`
-    run). The two FRT ridership files are identical.
+    run; fixed the same day, I-55). The two FRT ridership files are identical.
   - `frt_only` at the model file's design (headway 10, fare 3.62; 47 s; copy `output/frt_only_10pct_2026-12-05/`):
     FRT trips 45 -> 76, car users 3,564 -> 3,542, FRT operating cost 2,352 -> 4,704 $, FRT wait 573 -> 288 s,
     logsum increase 314.2, mode switches 23 (run before the `sub_per_M_rider` fix: 999 there, 0 since).

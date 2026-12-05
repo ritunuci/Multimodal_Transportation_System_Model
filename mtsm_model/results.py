@@ -460,7 +460,9 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
                          "car_users": base.off_micro_auto_trips,"car_mode_share (%)": base.off_micro_auto_trips / tt_num_agents,
                          "trsit_mode_users (W_M_F)": base.off_micro_T_trips,"transit_mode_share (%)": base.off_micro_T_trips / tt_num_agents,
                          "pure_M_users": 0,"M_trips": 0,"M_mode_share (%)": 0 / tt_num_agents,"pure_F_users": pure_F_users,
-                         "F_trips": base.off_micro_F_trips,"F_mode_share (%)": base.off_micro_F_trips / tt_num_agents,
+                         # the share of travelers using FRT, as in the scenario column (I-55, 2026-12-05; until then
+                         # base.off_micro_F_trips / tt_num_agents, FRT rides per traveler)
+                         "F_trips": base.off_micro_F_trips,"F_mode_share (%)": pure_F_users / tt_num_agents,
                          "pure_walk_users": base.off_micro_W_trips,"W_mode_share (%)": base.off_micro_W_trips / tt_num_agents,
                          "walk_users": off_micro_w_trip_legs,"M_pls_F_users": 0,
                          "M_pls_F_mode_share (%)": 0,"F_oper_cost ($)": F_oper_cost_base,
