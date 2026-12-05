@@ -116,6 +116,18 @@ The model does not read them; they are TRA's build records and inputs:
 - `network/` (raw and processed road network, edge and node kinds, period link times, shapefiles) and `mapping/`
   (MGRA <-> node).
 
+## Changed after the move: the microtransit link times (2026-12-04, I-35)
+
+User's decision: the 1.4 is the starting value of the detour ratio, a model parameter (`initial_detour_factor` in
+the model file), not part of the network. TRA's five period files of file 3
+(`networks/super_network_micro_virstop_75_<P>.csv`) held car time x 1.4 on every microtransit link (type 4;
+2,574 links each, all exactly 1.4 x the car time of the same edge in `car_network_<P>.csv`, the same distance).
+A one-off fix set each of them to that car time, copied as text from `car_network_<P>.csv`; no other line
+changed. This is a correction of the supplied data, not a model feature: future networks from
+`TRA_input_data_prep` are to hold the car time (`super_network_info.csv`'s `micro_time_factor` 1); the study-area
+check now stops on a network that does not. The files therefore differ from TRA's copies in
+`new_LG_data/lemon_grove/super_network/`. Manifest rewritten (`tools/check_inputs.py --write lemon_grove`).
+
 ## Not done yet
 
 - `tools/check_study_area.py` and a run: they need the ABM3 periods in `area_parameters.csv` (held decisions).

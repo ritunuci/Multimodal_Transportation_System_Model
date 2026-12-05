@@ -56,7 +56,7 @@ Paths are relative to the codebase root.
 | I-32 | Synthetic FleetPy requests are appended out of time order; FleetPy's results depend on the order within a minute | Medium | Closed (2026-11-25) | 2026-11-16 |
 | I-33 | Walking, microtransit, virtual stops and FRT stops are not kept off the freeways | Medium | Closed (2026-11-26) | 2026-11-20 |
 | I-34 | Downtown San Diego and the new FRT network: the FRT code works only for Lemon Grove | High | Closed (2026-11-25) | 2026-11-23 |
-| I-35 | One super-network for the whole day; MTSM is to use one per time period | High | In progress (period networks in use, first runs on them done on the branch `TRA_resubmission`; open: the 1.4 against FleetPy's car-speed vehicles, decision needed; closes with the branch's reference) | 2026-11-23 |
+| I-35 | One super-network for the whole day; MTSM is to use one per time period | High | In progress (period networks in use, first runs on them done on the branch `TRA_resubmission`; the 1.4 decided and done 2026-12-04: `initial_detour_factor`, networks at car time; closes with the branch's reference) | 2026-11-23 |
 | I-36 | The initial vehicle positions (`imbalanced.csv`) need a review | Medium | Closed (2026-11-27) | 2026-11-23 |
 | I-37 | The Lemon Grove accessibility used downtown San Diego's node list | High | Closed (2026-11-24) | 2026-11-23 |
 | I-38 | Outside the microtransit operating periods, scenario travelers ride the FRT at the base headway | High | Closed (2026-11-24) | 2026-11-24 |
@@ -310,6 +310,37 @@ Paths are relative to the codebase root.
     (`micro_time_factor` in `area_parameters.csv`) checked against the networks by `check_study_area.py`. Which
     depends on why microtransit is slower: real driving (speed, curb stops, vehicle) points to (b), an allowance
     on the travelers' side only to (a). Recommended: (b) if the slowness is real driving.
+- **2026-12-04, branch `TRA_resubmission`: the 1.4 decided and done (user).**
+  - **Decision (user):** the 1.4 is the starting value of the detour ratio, replaced by FleetPy's ratio after the
+    first FleetPy run, not multiplied by it: iteration 0 car time x 1.4, from iteration 1 car time x the period's
+    detour ratio. The 1.4 is an input parameter, `initial_detour_factor`, in the model file
+    (`mtsm_constant_configurations.csv`). The supplied networks had it built in, which is a data error to correct
+    once, not a model feature: future networks hold the car time. FleetPy's edges stay at car time (as before;
+    options (a)/(b) of 2026-11-27 no longer apply). Further choices (user): copy the car times (not divide by
+    1.4); an operating period without a served request uses `initial_detour_factor`; check the networks in
+    `check_study_area.py`.
+  - **Data fix:** in the five period files `networks/super_network_micro_virstop_75_<P>.csv`, every microtransit
+    link (type 4; 2,574 per file) was exactly 1.4 x the car time of the same edge in `car_network_<P>.csv` (same
+    distance; largest difference 3e-14 s); each was set to that car time, copied as text. No other line changed.
+    Manifests rewritten. Recorded in `docs/new_lemon_grove_data_move.md`.
+  - **Code:** `initial_detour_factor` 1.4 (`mtsm_global_parameters.py`, `config.INITIAL_DETOUR_FACTOR`, must be
+    > 0); `network_algorithms.read_super_network(file, micro_time_factor=1.0)` multiplies the type-4 times;
+    `networks.read_iteration_networks` passes `initial_detour_factor` for iteration 0's networks (`micro` and
+    `micro_only`); the files in `initial_network/` keep the car time, so `update_network_files` writes the final
+    networks as car time x the period's ratio (unchanged code); a period without a served request gets
+    `initial_detour_factor` instead of 1. `check_study_area.py`: the type-4 times must equal the car time of the
+    edge in the file's period (error; a whole-day file 3 with the car networks of several periods is a warning);
+    tested: passes on the fixed files, and the old AM file gives the error (2,574 links, ratio 1.400).
+    `docs/study_area_inputs.md` updated (link table, type 4, check rule 5).
+  - **Check run** (10 % sample as all travelers, `demand_upscaling` off; 5:00; copy
+    `output/i35_10pct_2026-12-04/`) against `i46_after_10pct_2026-11-27`: the final networks' type-4 times are car
+    time x 1.176 (AM), 1.204 (MD), 1.153 (PM) (before x 1.646, 1.686, 1.614), EA and EV x 1.4 (no served
+    request; before also 1.4 through the ratio 1). Iteration 0 as before (the same FleetPy ratios in every
+    FleetPy run). All choices, the fleet values and the subsidy unchanged: only 7 travelers' transit probability
+    moved by more than `mode_change_threshold` (0.05; by +0.05 to +0.07), and their draws kept their modes; one
+    transit traveler's recorded ride 136 s shorter. The logsum increase +24.9 % (1,187.7 -> 1,482.9), the
+    generalized cost saved changed for 738 travelers (mean +0.20). With 10 % of the demand the fleet is barely
+    used (9 %), so with all travelers the change may move choices. Closes with the branch's reference run.
 
 ### I-41: FleetPy's operator settings are fixed in the code (`create_config_files`)
 - **Status:** Open. **Severity:** Low. **Found:** 2026-11-24 (Phase 3 of `docs/study_area_plan.md`). Kept in the code

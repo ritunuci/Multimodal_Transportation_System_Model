@@ -365,6 +365,13 @@ if DEMAND_UPSCALING and (PARAMETERS[gp.G_SYNTHETIC_TIME_SHIFT_MIN] < 0 or PARAME
     sys.exit(f"ERROR: {CONSTANT_CONFIG_FILE}: synthetic_time_shift_min and synthetic_stop_radius_m must be >= 0")
 DEMAND_SCALE = 1 / DEMAND_SAMPLE_SHARE if DEMAND_UPSCALING else 1  # from the sample to all travelers
 
+# ---- the microtransit in-vehicle time / car time before FleetPy's results (I-35, 2026-12-04): x the car time of the
+# super-networks' type-4 links in iteration 0, and in a later iteration's operating period without a served
+# request ----
+INITIAL_DETOUR_FACTOR = PARAMETERS[gp.G_INITIAL_DETOUR_FACTOR]
+if not INITIAL_DETOUR_FACTOR > 0:
+    sys.exit(f"ERROR: {CONSTANT_CONFIG_FILE}: initial_detour_factor must be > 0, not {INITIAL_DETOUR_FACTOR}")
+
 
 def scale_up(x):
     """A total over the sample's travelers -> the total over all travelers (x DEMAND_SCALE), when demand_upscaling is

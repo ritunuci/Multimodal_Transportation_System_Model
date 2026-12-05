@@ -37,6 +37,7 @@ COEFFICIENTS = [c for c in DEMAND_COLUMNS if c.startswith("bt_")]
 # optional demand column auto_available (2026-11-24): the values network_algorithms.to_bool accepts
 AUTO_AVAILABLE_VALUES = {"true": True, "1": True, "1.0": True, "false": False, "0": False, "0.0": False}
 DISTANCE_TOLERANCE_M = 1e-3  # FRT link distances: file 6 differs from the super-networks in the 7th decimal place
+MICRO_TIME_TOLERANCE_S = 1e-6  # microtransit in-vehicle time (type 4) against the car time of the edge (I-35)
 MAX_EXAMPLES = 3
 
 
@@ -216,6 +217,7 @@ def check_study_area(area, params, n, m):
     # docs/period_networks_and_car_availability_plan.md, step 4); each distinct file is checked
     periods = params["time_periods"]
     micro = {}  # {label: links}: file 3 of each virtual-stop share, and of each period when given per period
+    micro_periods = {}  # {label: the periods that use the file}
     for v in virstops:
         try:
             files = paths.micro_network_files(v, periods)
@@ -224,6 +226,7 @@ def check_study_area(area, params, n, m):
             continue
         for p, f in files.items():
             label = f"file 3 (virstop {v})" if f == paths.super_network_micro_file(v) else f"file 3 (virstop {v}, {p})"
+            micro_periods.setdefault(label, []).append(p)
             if label in micro:
                 continue
             micro[label] = _read_network(f, report, label)
@@ -318,6 +321,38 @@ def check_study_area(area, params, n, m):
             if missing:
                 report.error(f"{label}: {sum(missing.values())} of FleetPy's road edges are missing from the car network: "
                              f"{_examples(sorted(missing))}")
+
+    # ---- microtransit in-vehicle times (type 4) = the car time of the same edge in the car network of the file's
+    # period (since 2026-12-04, I-35): the run multiplies them by initial_detour_factor in iteration 0 and by FleetPy's
+    # detour ratio later, so a factor built into the file would count twice (Lemon Grove's networks held car time
+    # x 1.4 until then) ----
+    for label, links in micro.items():
+        if links is None:
+            continue
+        own_car_files = {car_by_period[p] for p in micro_periods[label] if p in car_by_period}
+        if len(own_car_files) != 1:
+            if own_car_files:
+                report.warning(f"{label}: used with the car networks of several periods, so its microtransit times "
+                               f"(type 4) are not checked against the car times")
+            continue
+        car_label, car_links = car_files[own_car_files.pop()]
+        if car_links is None:
+            continue
+        car_time = defaultdict(list)
+        for a, b, d, t, lt, r in car_links:
+            car_time[(a, b, round(d, 6))].append(t)
+        wrong, ratios = [], []
+        for a, b, d, t, lt, r in links:
+            times = car_time.get((a - m, b - m, round(d, 6))) if lt == 4 else None
+            if times and not any(abs(t - x) <= MICRO_TIME_TOLERANCE_S for x in times):  # no edge: rule 5 reports it
+                wrong.append((a, b))
+                if times[0] > 0:
+                    ratios.append(t / times[0])
+        if wrong:
+            spread = f"; time / car time {min(ratios):.3f}..{max(ratios):.3f}" if ratios else ""
+            report.error(f"{label}: {len(wrong)} microtransit links (type 4) do not have the car time of their edge "
+                         f"in {car_label}{spread} (the run applies initial_detour_factor itself; I-35): "
+                         f"{_examples(sorted(wrong))}")
 
     # ---- demand (file 2): demand/demand.csv, or the sample file when demand_upscaling is on (I-32, 2026-11-25) ----
     try:

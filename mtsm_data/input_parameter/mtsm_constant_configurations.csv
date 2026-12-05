@@ -19,6 +19,7 @@ aggregation,whole_region,how FleetPy's waiting times update the network: whole_r
 rejection_rate_window,3,from this iteration on the rejection rate is the average of this many previous iterations
 enable_num_transfer_penalty,True,True = the path search adds bt_f_trfer per transfer (each transit boarding after the first; a route change at a shared stop); False on main; True on the branch TRA_resubmission since 2026-11-26 (I-25)
 default_micro_wait_time,180,microtransit waiting time of a period without served requests (s)
+initial_detour_factor,1.4,microtransit in-vehicle time / car time before FleetPy's results: the super-networks' microtransit links (type 4) hold the car time; the run multiplies them by this in iteration 0 and from iteration 1 by the period's detour ratio from FleetPy (offered ride time / direct car time) or by this in an operating period without a served request (I-35 since 2026-12-04; until then the networks held car time x 1.4 and the detour ratio multiplied that)
 meters_per_mile,1609.344,meters per mile (all mile conversions; FleetPy's km per mile = this / 1000)
 operating_periods_scenarios,AM;MD;PM,microtransit operating periods; scenarios separated by |
 microtransit_running_scenarios,micro,micro (microtransit + FRT) or micro_only (no FRT)

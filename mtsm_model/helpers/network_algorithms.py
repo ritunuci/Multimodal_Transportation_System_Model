@@ -170,7 +170,9 @@ def read_request(request_file):
 
     return agent_list
 
-def read_super_network(Network_file):
+def read_super_network(Network_file, micro_time_factor=1.0):
+    """The network of `Network_file` as a networkx.DiGraph; the microtransit in-vehicle times (type 4) x
+    `micro_time_factor` (since 2026-12-04, I-35: initial_detour_factor in iteration 0; 1 = the file's times)"""
     with open(Network_file) as f:
         csvreader = csv.DictReader(f)
         links = []
@@ -185,6 +187,8 @@ def read_super_network(Network_file):
                 raise ValueError("unknown link type %s in %s (link %s -> %s); known: %s"
                                  % (link_type_, Network_file, origin_node, to_node, sorted(KNOWN_LINK_TYPES)))
             route_ = int(data["route"])
+            if link_type_ == 4:  # microtransit in-vehicle link (I-35, 2026-12-04)
+                free_flow_travel_time_ = free_flow_travel_time_ * micro_time_factor
             l = Link(link_id=len(links),length=length,
                      from_node=origin_node, to_node=to_node, flow=float(0.0),
                      free_flow_travel_time=free_flow_travel_time_, link_type=link_type_,route=route_)

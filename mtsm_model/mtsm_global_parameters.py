@@ -107,6 +107,11 @@ G_FRT_DEAD_END_TIME_MIN = "frt_dead_end_time_min"
 
 # ---- microtransit waiting time ----
 G_DEFAULT_MICRO_WAIT_TIME = "default_micro_wait_time"  # update_network_files.py: 180 s
+# the microtransit in-vehicle time / car time before FleetPy's results (I-35, 2026-12-04, branch TRA_resubmission):
+# the super-networks' type-4 links hold the car time; networks.read_iteration_networks multiplies them by it in
+# iteration 0, update_network_files uses it for an operating period without a served request (else the period's
+# detour ratio from FleetPy). Until then the supplied networks held car time x 1.4 and the ratio multiplied that.
+G_INITIAL_DETOUR_FACTOR = "initial_detour_factor"
 
 # ---- units (one meters-per-mile value since 2026-11-23: meters_per_mile_frt_lines 1609 and km_per_mile_fleetpy 1.609
 # were merged into it; I-21) ----
@@ -161,6 +166,7 @@ PARAMETER_TYPES = {
     G_FRT_DWELL_TIME_MIN: INT,
     G_FRT_DEAD_END_TIME_MIN: INT,
     G_DEFAULT_MICRO_WAIT_TIME: INT,
+    G_INITIAL_DETOUR_FACTOR: FLOAT,
     G_METERS_PER_MILE: FLOAT,
     G_OPERATING_PERIODS_SCENARIOS: STR_LIST_LIST,
     G_VIRTUAL_STOP_SCENARIOS: INT_LIST,

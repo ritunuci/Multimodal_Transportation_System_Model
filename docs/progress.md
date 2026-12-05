@@ -2068,6 +2068,18 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
 - User's decision: close I-49 (the new copy rule kept; checked against the full run of the same code). Still open:
   I-50 (mode switches low in sample runs) and the optimizer's demand (25 % sample or full; the user decides later).
 
+## I-35: the 1.4 becomes `initial_detour_factor`; networks at car time (branch, 2026-12-04)
+
+- User's decision: the 1.4 is the detour ratio's starting value. Iteration 0: car time x `initial_detour_factor`
+  (1.4, model file); from iteration 1: car time x FleetPy's detour ratio of the period (or the factor when the
+  period has no served request). FleetPy's edges stay at car time.
+- One-off data fix: the five period networks' microtransit links (car time x 1.4 built in) set to the car time
+  of `car_network_<P>.csv`; manifests rewritten. `check_study_area.py` now stops on a network whose type-4
+  times are not the car time.
+- 10 % check run (`output/i35_10pct_2026-12-04/`): final networks car time x 1.15-1.20 (was x 1.61-1.69);
+  choices, fleet values and subsidy unchanged (7 probabilities moved beyond the 0.05 threshold, the draws kept
+  the modes); logsum increase +24.9 %. Details in `open_issues.md`, I-35.
+
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
 The user may consider this later; nothing has been done. After rows 2i and 2j the microtransit path searches take

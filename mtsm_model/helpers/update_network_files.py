@@ -172,7 +172,9 @@ def update_network_files(repositioning,microtransit,headway,virstop,M_operating_
     total_demand_ = 0
     for time_period in config.TIME_PERIODS:  # (the four names until 2026-11-24)
         if time_tt_direct_time[time_period] == 0:
-            time_detour_ratio[time_period] = 1
+            # no served request in the period: initial_detour_factor, as in iteration 0 (I-35, 2026-12-04; until
+            # then 1, i.e. the network's car time x 1.4 kept)
+            time_detour_ratio[time_period] = config.INITIAL_DETOUR_FACTOR
         else:
             time_detour_ratio[time_period] = time_tt_drive_time[time_period] / time_tt_direct_time[time_period]
         for census_tract in census_tract_node.keys():
@@ -297,6 +299,8 @@ def update_network_files(repositioning,microtransit,headway,virstop,M_operating_
                                     census_tract]  # update the connector link travel time as the waiting time
 
                         if link_type == 4:
+                            # car time x the period's detour ratio (since 2026-12-04, I-35: the initial networks
+                            # hold the car time; until then car time x 1.4, so car time x 1.4 x the ratio)
                             travel_time = travel_time * time_detour_ratio[time_period]
 
                         writer.writerow({'from_node': from_node, 'to_node': to_node, 'distance': distance,'travel_time': travel_time, "link_type": link_type,"route":route})
@@ -337,6 +341,8 @@ def update_network_files(repositioning,microtransit,headway,virstop,M_operating_
                                 travel_time = census_tract_avg_wait_time[time_period][census_tract]  # update the connector link travel time as the waiting time
 
                         if link_type == 4:
+                            # car time x the period's detour ratio (since 2026-12-04, I-35: the initial networks
+                            # hold the car time; until then car time x 1.4, so car time x 1.4 x the ratio)
                             travel_time = travel_time * time_detour_ratio[time_period]
 
                         writer.writerow({'from_node': from_node, 'to_node': to_node, 'distance': distance,

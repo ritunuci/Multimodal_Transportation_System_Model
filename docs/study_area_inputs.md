@@ -81,7 +81,7 @@ writes `distance (meters)` instead of `distance`).
 | 1 | FRT in-vehicle | stop node -> next stop node of the same route | line length between the stops | FRT run time | route number | 3, 4, 6 |
 | 2 | FRT boarding | walk node -> stop node | 0 | > 0 (half the headway; see below) | -1 | 3, 4 |
 | 2 | FRT alighting | stop node -> walk node | 0 | 0 | -1 | 3, 4 |
-| 4 | microtransit in-vehicle | microtransit node -> microtransit node, one per road edge and direction | road length | car time x factor (Lemon Grove: 1.4) | -1 | 3 |
+| 4 | microtransit in-vehicle | microtransit node -> microtransit node, one per road edge and direction | road length | car time of the edge (the period's car network, file 5; until 2026-12-04 Lemon Grove's held car time x 1.4, I-35) | -1 | 3 |
 | 5 | microtransit boarding | walk node `i` -> microtransit node `M + i`, only at virtual stops | 0 | initial wait (Lemon Grove: 180) | -1 | 3 |
 | 5 | microtransit alighting | microtransit node `M + i` -> walk node `i`, only at virtual stops | 0 | 0 | -1 | 3 |
 | 7 | car | road node -> road node, one per road edge and direction | road length | car time | -1 | 5 |
@@ -92,7 +92,10 @@ What the run does with them:
   `headway x 60 / 2` and writes the result as `initial_super_network_..._hw_<headway>...` (so the headway the supplied
   file was built with does not matter). The FRT fare is charged on a type-2 link from a walk node to a stop node, so a
   boarding link must have a travel time above 0 and an alighting link exactly 0.
-- **Type 4:** in each iteration, times are multiplied by FleetPy's detour ratio of the period. The distance fare of
+- **Type 4:** in iteration 0 the times are multiplied by `initial_detour_factor` (model file; 1.4); from iteration 1
+  on by FleetPy's detour ratio of the period (offered ride time / direct car time), or by `initial_detour_factor` in
+  an operating period without a served request (since 2026-12-04, I-35; until then the file held car time x 1.4
+  and the ratio multiplied that, and a period without a served request kept it). The distance fare of
   microtransit is charged per meter of `distance`.
 - **Type 5:** in each iteration, the boarding times are replaced by FleetPy's average waiting time of the period. The
   microtransit start fare and the rejection penalty are charged here.
@@ -329,6 +332,9 @@ except where it says "warning". Lemon Grove: no error, one warning (rule 9), in 
    outside the model's day (section 1) are a note, not an error (since 2026-11-26); rule 10 skips them.
 5. FleetPy's edges, the walk links (type 0) and the microtransit links (type 4, minus M) are the same road edges
    (node pairs and distances); the car network has all of them and may have more (I-33: freeways for cars only).
+   The microtransit links' times are the car time of the same edge in the car network of the file's period
+   (since 2026-12-04, I-35: a factor built into file 3 would be applied twice; a whole-day file 3 used with the car
+   networks of several periods is a warning and is not checked).
 6. Files 3, 4, 6 and 9 have the same FRT links; file 9 is file 4 at `base_frt_headway`. File 10 has the routes of
    file 6 (checked by the run).
 7. With `aggregation = census_track`: the node file exists and `node_in_fleetpy` covers every walk node.
