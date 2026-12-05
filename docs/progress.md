@@ -2099,6 +2099,13 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   travelers without a car walk outside the operating periods. The normal `micro` run is unchanged
   (`output/i53_a2_micro_10pct_2026-12-05/` = `i35_10pct_2026-12-04`).
 
+## Startup check of `microtransit_running_scenarios` (branch, 2026-12-05)
+
+- User's request: the run stops at startup unless `microtransit_running_scenarios` is `micro`, `micro_only` or
+  both, each once (`config.py`); for `non_micro` the message says it is the base case, which a `micro` run computes
+  itself. Until then another value stopped the run in the path search without a clear message. Tested with
+  config copies: `non_micro`, `bogus`, `micro;micro` stop; `micro;micro_only` and `micro` are accepted.
+
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
 The user may consider this later; nothing has been done. After rows 2i and 2j the microtransit path searches take

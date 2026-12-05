@@ -348,6 +348,15 @@ OPERATING_PERIODS_SCENARIOS = PARAMETERS[gp.G_OPERATING_PERIODS_SCENARIOS]
 VIRTUAL_STOP_SCENARIOS = PARAMETERS[gp.G_VIRTUAL_STOP_SCENARIOS]  # % of the nodes that are virtual microtransit stops
 # "micro" (microtransit + FRT) or "micro_only" (no FRT)
 MICROTRANSIT_RUNNING_SCENARIOS = PARAMETERS[gp.G_MICROTRANSIT_RUNNING_SCENARIOS]
+# only these two can be run; "non_micro" is the base case (FRT only), which a "micro" run computes alongside its
+# scenario, not a scenario of its own (checked since 2026-12-05; until then another value stopped the run later, in
+# the path search, without a clear message)
+_unknown_runs = [v for v in MICROTRANSIT_RUNNING_SCENARIOS if v not in ("micro", "micro_only")]
+if _unknown_runs or len(set(MICROTRANSIT_RUNNING_SCENARIOS)) != len(MICROTRANSIT_RUNNING_SCENARIOS):
+    sys.exit(f"ERROR: {CONSTANT_CONFIG_FILE}: microtransit_running_scenarios must be micro, micro_only or both "
+             f"(micro;micro_only), each once, not {';'.join(MICROTRANSIT_RUNNING_SCENARIOS)!r}"
+             + (" (non_micro is the base case, which a micro run computes itself)"
+                if "non_micro" in MICROTRANSIT_RUNNING_SCENARIOS else ""))
 REPOSITIONING_LIST = PARAMETERS[gp.G_REPOSITIONING_LIST]  # FleetPy vehicle repositioning
 
 # ---- demand sample and upscaling (2026-11-25, docs/open_issues.md I-32). True: the demand file of the run is a sample
