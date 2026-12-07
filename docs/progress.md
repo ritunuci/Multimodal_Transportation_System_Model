@@ -2133,6 +2133,23 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   network and fare (`paths.same_search`, `paths.micro_from_frt`). Full demand 0:06:28 -> 0:03:48, results
   identical; 10 % identical; `micro` unchanged. I-54.
 
+## Path reuse outside the operating periods (branch, 2026-12-06)
+
+- Measured first (user's question: reuse the car and base FRT paths across optimizer candidates): on a 25 % candidate
+  (`demand_upscaling` on, model file's design, 10,603 travelers, 8 iterations, 19:37) the car searches take 15.0 s and
+  the base walk + FRT searches 40.4 s (4.7 %); the microtransit searches 761 s (65 %), FleetPy and the rest ~360 s.
+  Reuse across candidates not built (small gain; the user decides later).
+- Built (user's request): a `micro` or `micro_only` traveler outside the operating periods is searched on a network
+  that does not change between iterations (`paths.off_period_micro_network`: the FRT-only network at the scenario's
+  headway, or the walk-only network), so the path of the scenario's first iteration is kept
+  (`fixed_off_period_paths`, `model.run_scenario`) and reused (`iteration.run_iteration`); the network is checked for
+  microtransit waiting links as the base FRT network. `frt_only` unchanged. Not done: reusing the base FRT path for
+  these travelers in iteration 0 at the base design (user: leave it out).
+- Tests: 10 % `micro`, `micro_only` and `frt_only` (base design) identical to `reuse_micro_10pct_2026-12-05`,
+  `micro_only_a2_2026-12-05` and `reuse_frt_only_base_10pct_2026-12-05`; the 25 % candidate identical to the run
+  before (`output/timing_25pct_before_2026-12-06/` vs `timing_25pct_after_2026-12-06/`). There the searches of
+  iterations 1-7 fall from 10,603 to 9,665 per iteration, 675 s -> 612 s (-63 s); the run 19:37 -> 18:12.
+
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
 The user may consider this later; nothing has been done. After rows 2i and 2j the microtransit path searches take

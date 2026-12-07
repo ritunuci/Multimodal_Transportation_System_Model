@@ -73,6 +73,8 @@ def run_scenario(cfg, area, scen, evaluation, log_f):
 
     # the car and FRT paths of each traveler, searched in the first iteration and reused (iteration.run_iteration)
     fixed_paths = {}
+    # the walk + transit path of each traveler outside the operating periods, likewise (since 2026-12-06)
+    fixed_off_period_paths = {}
 
     iter_sum_sq_per_diff=[]
 
@@ -110,7 +112,7 @@ def run_scenario(cfg, area, scen, evaluation, log_f):
         totals = run_iteration(cfg, area, scen, iteration=iteration, state=state, base=base,
                                iter_choice_prob=iter_agent_choice_prob[iteration],
                                total_rejection_penalty=total_rejection_penalty, wait_times=wait_times,
-                               fixed_paths=fixed_paths)
+                               fixed_paths=fixed_paths, fixed_off_period_paths=fixed_off_period_paths)
 
 
         if scen.microtransit_run == "frt_only":

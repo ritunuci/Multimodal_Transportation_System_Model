@@ -14,14 +14,17 @@ from mtsm_model.state import IterationTotals
 
 
 def run_iteration(cfg, area, scen, *, iteration, state, base, iter_choice_prob, total_rejection_penalty, wait_times,
-                  fixed_paths):
+                  fixed_paths, fixed_off_period_paths):
     """Run the choice model for all travelers; write the FRT demand file (F_transit_trips) and FleetPy's demand
     file (new_fleetpy_demand). Updates state, base (iteration 0 of the first virtual-stop / fleet / period
     scenario), the link VMT dicts and iter_choice_prob (iter_agent_choice_prob[iteration]). wait_times:
     FleetPy's average waiting time per period from the previous iteration (None in iteration 0, where it is not
     read). fixed_paths: {rq_id: (parking_dur, bt_c_gas, car path, FRT path)}, empty at the start of a scenario and
     filled in its first iteration; the car and FRT paths do not change between iterations (their networks, the fares
-    and the traveler are the same), so later iterations reuse them. area: scenarios.StudyArea, scen:
+    and the traveler are the same), so later iterations reuse them. fixed_off_period_paths: {rq_id: MicroPath} of the
+    "micro" and "micro_only" travelers outside the operating periods, filled in the scenario's first iteration and
+    reused the same way (their network, paths.off_period_micro_network, does not change; since 2026-12-06).
+    area: scenarios.StudyArea, scen:
     scenarios.Scenario. Returns the IterationTotals."""
     microtransit_run, headway, virstop = scen.microtransit_run, scen.headway, scen.virstop
     fleet_size, M_operating_hrs, operating_periods = scen.fleet_size, scen.M_operating_hrs, scen.operating_periods
@@ -35,6 +38,10 @@ def run_iteration(cfg, area, scen, *, iteration, state, base, iter_choice_prob, 
 
     if not fixed_paths:
         paths.check_frt_network_reusable(initial_super_network["non_micro"][config.BASE_FRT_HEADWAY])
+        if microtransit_run in ("micro", "micro_only"):
+            paths.check_frt_network_reusable(
+                paths.off_period_micro_network(microtransit_run, initial_super_network, headway),
+                "the network outside the operating periods")
     # an "frt_only" scenario at the base design (the same network and fare as the base case) reuses the base case's
     # path instead of searching the same path again (since 2026-12-05, user's request)
     reuse_base_path = microtransit_run == "frt_only" and paths.same_search(
@@ -102,6 +109,13 @@ def run_iteration(cfg, area, scen, *, iteration, state, base, iter_choice_prob, 
                 # I-53 (a2); until then no path there: transit costs 0, car with probability 1)
                 if reuse_base_path:
                     micro = paths.micro_from_frt(frt)
+                elif not in_operating_period and microtransit_run in ("micro", "micro_only"):
+                    # outside the operating periods: searched in the scenario's first iteration, then reused (since
+                    # 2026-12-06, user's request; the network does not change, see the docstring)
+                    if rq_id not in fixed_off_period_paths:
+                        fixed_off_period_paths[rq_id] = paths.micro_path(study_area, T_micro_network, agent, cfg,
+                                                                         total_rejection_penalty, iteration)
+                    micro = fixed_off_period_paths[rq_id]
                 else:
                     micro = paths.micro_path(study_area, T_micro_network, agent, cfg, total_rejection_penalty,
                                              iteration)

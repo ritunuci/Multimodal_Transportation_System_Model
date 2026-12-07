@@ -53,6 +53,18 @@ class MicroPath:
     dist_path_all_: Any
 
 
+def off_period_micro_network(microtransit_run, initial_super_network, headway):
+    """The network of the "microtransit" search outside the operating periods, the same in every iteration: "micro"
+    the FRT-only network at the scenario's headway (I-38), "micro_only" the walk-only network (I-53 (a2)). Since
+    2026-12-06 the path found there in a scenario's first iteration is reused in its later iterations
+    (iteration.run_iteration, fixed_off_period_paths)."""
+    if microtransit_run == "micro":
+        return initial_super_network["frt_scenario"][headway]
+    if microtransit_run == "micro_only":
+        return initial_super_network["walk_only"]
+    raise ValueError("no microtransit operating periods in %r" % microtransit_run)
+
+
 def networks_for_traveler(microtransit_run, iteration, time_period, operating_periods, initial_super_network,
                           final_super_network, auto_network, headway, virstop, M_operating_hrs, fleet_size):
     """The FRT-only network (T_F_network) and the network with microtransit (T_micro_network) for a traveler who
@@ -79,25 +91,29 @@ def networks_for_traveler(microtransit_run, iteration, time_period, operating_pe
                 # the traveler's period (per-period initial networks since 2026-11-24)
                 T_micro_network = initial_super_network["micro"][headway][virstop][M_operating_hrs][time_period]
             else:
-                T_micro_network = initial_super_network["frt_scenario"][headway]  # I-38: was T_F_network
+                # I-38: was T_F_network
+                T_micro_network = off_period_micro_network(microtransit_run, initial_super_network, headway)
         if microtransit_run == "micro_only":
             if time_period in operating_periods:
                 # the traveler's period (per-period micro_only networks since 2026-12-05, I-53)
                 T_micro_network = initial_super_network["micro_only"][virstop][M_operating_hrs][time_period]
             else:
-                T_micro_network = initial_super_network["walk_only"]  # I-53 (a2): was auto_network
+                # I-53 (a2): was auto_network
+                T_micro_network = off_period_micro_network(microtransit_run, initial_super_network, headway)
 
     else:
         if microtransit_run == "micro":
             if time_period in operating_periods:
                 T_micro_network = final_super_network["micro"][headway][virstop][M_operating_hrs][time_period][fleet_size]
             else:
-                T_micro_network = initial_super_network["frt_scenario"][headway]  # I-38: was T_F_network
+                # I-38: was T_F_network
+                T_micro_network = off_period_micro_network(microtransit_run, initial_super_network, headway)
         if microtransit_run == "micro_only":
             if time_period in operating_periods:
                 T_micro_network = final_super_network["micro_only"][virstop][M_operating_hrs][time_period][fleet_size]
             else:
-                T_micro_network = initial_super_network["walk_only"]  # I-53 (a2): was auto_network
+                # I-53 (a2): was auto_network
+                T_micro_network = off_period_micro_network(microtransit_run, initial_super_network, headway)
     return T_F_network, T_micro_network
 
 
@@ -159,10 +175,12 @@ def dest_only(p, dest):
                    path=None, time_path=None, **fares)
 
 
-def check_frt_network_reusable(T_F_network):
+def check_frt_network_reusable(T_F_network, what="the FRT-only network"):
     """The FRT path is reused across iterations, but the rejection penalty changes between iterations. It applies only
-    to microtransit waiting links (link type 5), so the FRT-only network must have none."""
+    to microtransit waiting links (link type 5), so the FRT-only network must have none. Since 2026-12-06 also for the
+    network outside the operating periods (off_period_micro_network), whose paths are reused too (what: its name in
+    the message)."""
     for from_node, to_node, d in T_F_network.edges(data=True):
         if d["object"].link_type == 5:
-            raise ValueError("the FRT-only network has a microtransit waiting link (%s -> %s); its paths cannot be reused "
-                             "across iterations" % (from_node, to_node))
+            raise ValueError("%s has a microtransit waiting link (%s -> %s); its paths cannot be reused across "
+                             "iterations" % (what, from_node, to_node))
