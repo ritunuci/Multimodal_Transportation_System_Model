@@ -2150,7 +2150,41 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   before (`output/timing_25pct_before_2026-12-06/` vs `timing_25pct_after_2026-12-06/`). There the searches of
   iterations 1-7 fall from 10,603 to 9,665 per iteration, 675 s -> 612 s (-63 s); the run 19:37 -> 18:12.
 
+## Compiled transit search with Numba (branch, 2026-12-07)
+
+- Prototypes first (2026-12-06, user's request), outside the repo: (1) the transit search compiled with Numba, run
+  beside the current one in a whole 25 % candidate: 0 differences in 88,861 searches (values, float bits, types,
+  trajectories), 723.6 s -> 54.0 s (13.4x); (2) the current search in worker processes, one iteration's 9,665
+  searches: 75.8 s -> 20.9 / 14.7 / 13.2 s with 4 / 8 / 11 workers, 0 differences. Numba chosen (larger gain, no
+  process management); workers on top of it would save under a minute per candidate.
+- Found on the way: from iteration 1 the rejection penalty is an np.float64, so the current search returns np.float64
+  costs from the first microtransit waiting link of a path on (values the same); the compiled version reproduces it.
+- User's decisions: a switch `numba_path_search` in the model file (True), so that a fare-rule change can be made in
+  the Python reference alone with the switch False; a run with the switch True stops while either version differs
+  from the fingerprint recorded by the check tool, or without Numba.
+- Environment: `numba==0.61.2` and `llvmlite==0.44.0` installed with `pip install --no-deps` into `fleetpy` (before:
+  the optimizer's 31 imports, NumPy/SciPy/torch linear algebra and the model checked with them, both import orders;
+  `pip check` clean; the only package mentioning Numba is pandas, an optional extra); `env/` rewritten by
+  `tools/export_env.py --write` (+2 lines in the pip lock and the yml).
+- Code: `mtsm_model/helpers/transit_search_nb.py` (network arrays kept on the graph, the compiled search, a wrapper
+  with the reference's arguments, return types and errors, the fingerprint gate); `network_algorithms.transit_search()`
+  chooses the search once (called at the start of `model.run_model`, printed); `numba_path_search` in
+  `mtsm_global_parameters.py`, `config.py` and the model file (manifest rewritten); `tools/check_transit_search.py`
+  (36 networks incl. the last runs' FleetPy-updated ones, 62 travelers each incl. destination = origin and an
+  unreachable one, fare settings in turn incl. the optimizer's ranges, both penalty types, iterations 0 and 1,
+  transfer penalty on and off: 4,464 searches, no differences; fingerprint in
+  `mtsm_model/helpers/transit_search_nb_checked.csv`); README "Transit path search".
+- Gate tests (files restored byte for byte): an edited reference, a missing record and a missing Numba each stop a run
+  with True; with False an edited reference runs (the reference); a wrong compiled version makes the tool fail and
+  record nothing, and stops a run with True.
+- Runs, each identical to the run before (every compared file): 10 % `micro` with True (1:23, before 4:50) and with
+  False (4:50) vs `offp_micro_10pct_2026-12-06`; 10 % `micro_only` (1:13) and `frt_only` at the base design (0:16)
+  vs their `offp_` runs; the 25 % candidate vs `timing_25pct_after_2026-12-06`: **18:12 -> 6:38**, transit searches
+  738 s -> 50 s (copies `output/nb_*_2026-12-07/`, `nbfalse_micro_10pct_2026-12-07/`).
+
 ## Later option: compile the path search with Numba (held, 2026-11-10)
+
+Done on 2026-12-07 (the section above); this note is kept as written.
 
 The user may consider this later; nothing has been done. After rows 2i and 2j the microtransit path searches take
 about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writing the results would not get faster.

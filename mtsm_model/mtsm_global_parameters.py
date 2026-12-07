@@ -75,6 +75,9 @@ G_PARKING_RATE_OFFPEAK = "parking_rate_offpeak"  # PARKING_RATE_OFFPEAK
 
 # ---- path search ----
 G_ENABLE_NUM_TRANSFER_PENALTY = "enable_num_transfer_penalty"  # new 2026-11-11; to be turned on with a new reference (I-25)
+# True: the transit search compiled with Numba (helpers/transit_search_nb.py), False: the Python reference
+# (network_algorithms.transit_label_search); the same results (new 2026-12-07)
+G_NUMBA_PATH_SEARCH = "numba_path_search"
 
 # ---- demand sample and upscaling (new 2026-11-25, docs/open_issues.md I-32): with demand_upscaling True the run reads
 # the sample file sample_demand_file (a path relative to mtsm_data/<area>/) holding a share demand_sample_share of all
@@ -157,6 +160,7 @@ PARAMETER_TYPES = {
     G_PARKING_RATE_PEAK: FLOAT,
     G_PARKING_RATE_OFFPEAK: FLOAT,
     G_ENABLE_NUM_TRANSFER_PENALTY: BOOL,
+    G_NUMBA_PATH_SEARCH: BOOL,
     G_CAR_GAS_COST_PER_METER: FLOAT,
     G_F_GAS_PER_MILE: FLOAT,
     G_M_GAS_PER_MILE: FLOAT,

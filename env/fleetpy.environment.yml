@@ -86,6 +86,7 @@ dependencies:
     - jupyterlab-widgets==3.0.15
     - kiwisolver==1.4.9
     - linear-operator==0.5.3
+    - llvmlite==0.44.0
     - markdown==3.9
     - markupsafe==3.0.3
     - matplotlib==3.10.7
@@ -96,6 +97,7 @@ dependencies:
     - nbformat==5.10.4
     - nest-asyncio==1.6.0
     - networkx==3.4.2
+    - numba==0.61.2
     - opt-einsum==3.4.0
     - pandas==2.2.3
     - parso==0.8.5

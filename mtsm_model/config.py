@@ -384,6 +384,9 @@ DEMAND_SCALE = 1 / DEMAND_SAMPLE_SHARE if DEMAND_UPSCALING else 1  # from the sa
 INITIAL_DETOUR_FACTOR = PARAMETERS[gp.G_INITIAL_DETOUR_FACTOR]
 if not INITIAL_DETOUR_FACTOR > 0:
     sys.exit(f"ERROR: {CONSTANT_CONFIG_FILE}: initial_detour_factor must be > 0, not {INITIAL_DETOUR_FACTOR}")
+# the transit path search: True compiled with Numba, False the Python reference (network_algorithms.transit_search;
+# since 2026-12-07)
+NUMBA_PATH_SEARCH = PARAMETERS[gp.G_NUMBA_PATH_SEARCH]
 
 
 def scale_up(x):

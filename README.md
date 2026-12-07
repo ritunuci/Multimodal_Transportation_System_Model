@@ -117,6 +117,34 @@ Neither the frozen nor the base file is changed. The script sets `MKL_THREADING_
 runs it starts: without it, numpy's linear algebra crashes in the `fleetpy` env (`docs/open_issues.md`, I-27); the
 model's results do not depend on it.
 
+### Transit path search
+
+The transit path search (walk, FRT and microtransit) takes most of a run's time. It exists twice, with the same
+results (since 2026-12-07):
+
+- the **reference**, `transit_label_search` in `mtsm_model/helpers/network_algorithms.py`: plain Python, the readable
+  statement of the fare rules;
+- a **compiled copy**, `mtsm_model/helpers/transit_search_nb.py` (Numba): about 14 times faster; a 25 % optimizer
+  candidate takes 6:38 instead of 18:12 minutes, a 10 % run 1:23 instead of 4:50 (`docs/progress.md`).
+
+The model file's switch `numba_path_search` chooses: `True` (the frozen value) the compiled copy, `False` the
+reference. The run prints which one it uses. Both give byte-identical results; `tools/check_transit_search.py`
+checks that on thousands of searches (many networks, travelers and fare settings, with exact float bits and types)
+and records a fingerprint of both versions when they agree.
+
+**Changing the fare rules (or anything else in the transit search):**
+
+1. Make the change in the reference and set `numba_path_search` to `False` (in your copy of the model file). The
+   model is then correct with the new rule, only slower. You can stop here.
+2. To get the speed back, make the same change in `_core` of `transit_search_nb.py` (the fare part is the same
+   `if`/`elif` per link type, with the same names), then run `python tools/check_transit_search.py` until it reports
+   no differences; it then records the new fingerprint.
+
+A run with `numba_path_search` `True` stops at startup while either version differs from the recorded fingerprint,
+or if Numba is not installed; so turning the switch on cannot give results of an old fare rule. A rule that needs new
+information about the path so far (as `ready_f` / `ready_m` do) also needs new label arrays and key bits in the
+compiled copy.
+
 ## Add your own study area
 
 Lemon Grove is the worked example: every file named below exists in `mtsm_data/lemon_grove/`, and copying it is the
@@ -218,7 +246,7 @@ outputs and the files of this model:
 | `mtsm_data/` | The model's data: frozen, checksummed inputs (`MANIFEST.csv`, one per study area) and the outputs of a run |
 | `fleetpy/` | FleetPy, upstream version `7019960` with a few local changes listed in [`fleetpy/LOCAL_CHANGES.md`](fleetpy/LOCAL_CHANGES.md) |
 | `env/` | Locked Python environment |
-| `tools/` | `check_inputs.py`, `check_study_area.py` (a study area's inputs; also run at startup), `compare_reference.py`, `export_env.py` |
+| `tools/` | `check_inputs.py`, `check_study_area.py` (a study area's inputs; also run at startup), `check_transit_search.py` (the compiled transit search against the reference), `compare_reference.py`, `export_env.py` |
 | `docs/` | Progress log, open issues, reference results |
 
 ## Code map
@@ -262,7 +290,8 @@ as `from mtsm_model.helpers import network_algorithms as n_a`, ...):
 
 | Helper | Content |
 |---|---|
-| `network_algorithms.py` | Reading the super-networks and travelers; the least generalized cost path search |
+| `network_algorithms.py` | Reading the super-networks and travelers; the least generalized cost path search (car; transit: the reference `transit_label_search`) |
+| `transit_search_nb.py` | The transit search compiled with Numba, used when `numba_path_search` is `True` ([Transit path search](#transit-path-search)) |
 | `binary_choice.py`, `convergence_test.py` | Mode choice and convergence |
 | `fleetpy_runner.py` | The only module that calls FleetPy: copies MTSM's FleetPy inputs into `fleetpy/` and runs it in the same process |
 | `update_network_files.py`, `get_microtransit_skims.py`, `update_initial_network.py` | Updating the super-networks with FleetPy's results; microtransit skims |

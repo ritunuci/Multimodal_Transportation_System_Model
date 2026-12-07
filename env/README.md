@@ -7,9 +7,13 @@ A machine also needs what is listed under "Outside the environment" below, in pa
 | File | Content | Exact? |
 |---|---|---|
 | `fleetpy.conda-explicit.txt` | the 34 conda packages: download URL and MD5 of each build | yes (win-64 only) |
-| `fleetpy.pip.txt` | the 102 packages pip installed (pandas, gurobipy, networkx, torch, ax-platform, ...): `name==version` | versions yes, wheel hashes no |
+| `fleetpy.pip.txt` | the 104 packages pip installed (pandas, gurobipy, networkx, torch, ax-platform, numba, ...): `name==version` | versions yes, wheel hashes no |
 | `fleetpy.environment.yml` | readable summary from `conda env export --no-builds` | no; for reading or other platforms |
 | `fleetpy.system.txt` | what is outside the env: OS, CPU, conda, BLAS, Gurobi license type and expiry | record only |
+
+Numba 0.61.2 and llvmlite 0.44.0 were added on 2026-12-07 (`pip install --no-deps`) for the compiled transit
+search (`numba_path_search`, README.md); nothing else changed. A run with `numba_path_search` `False` does not
+import them.
 
 ## Outside the environment
 

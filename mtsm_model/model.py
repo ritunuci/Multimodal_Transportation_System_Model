@@ -10,6 +10,7 @@ from collections import OrderedDict
 
 from mtsm_model.helpers import convergence_test as conv_test
 from mtsm_model import config
+from mtsm_model.helpers import network_algorithms as n_a
 from mtsm_model import mtsm_global_parameters as gp
 from mtsm_model.state import BaseCase, TravelerState
 from mtsm_model.scenarios import load_study_area, scenarios
@@ -23,6 +24,9 @@ def run_model(cfg, start_time, log_f):
     """Run every scenario of every study area; write one evaluation file per study area. start_time: for the
     run-time messages; log_f: FleetPy's log file."""
     pre_timeatfinished = start_time
+    # choose the transit search (numba_path_search) now, so that a missing Numba or an unchecked change of either
+    # version stops the run before anything is computed (since 2026-12-07)
+    n_a.transit_search()
     for study_area in cfg.test_area:
         area = load_study_area(cfg, study_area)
         scenario_count = 0

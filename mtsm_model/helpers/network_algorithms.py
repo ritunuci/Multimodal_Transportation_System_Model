@@ -1,6 +1,7 @@
 import networkx as nx
 import csv
 import heapq
+import sys
 from mtsm_model import config
 from mtsm_model import mtsm_global_parameters as gp
 
@@ -309,6 +310,11 @@ def transit_label_search(graph, agent, transit_fare_set, microtransit_start_fare
                          peak_factor, Fixed2MicroFactor, Micro2FixedFactor, total_rejection_penalty, iteration):
     """Least generalized cost transit path (mode "T") under the fare rules above; exact.
 
+    THE REFERENCE of the transit search (since 2026-12-07): with numba_path_search True the run uses its compiled copy,
+    helpers/transit_search_nb.py. A change here (the fare rules, the labels, the order of anything) must be made there
+    too, then `python tools/check_transit_search.py` must pass; until then numba_path_search must be False (the run
+    stops otherwise). See README.md, "Transit path search".
+
     A label is a node with what a later link cost reads about the path so far:
       - ready_f: a microtransit ride since the last FRT boarding (the next FRT boarding gets the discount); only if
         micro2fixed_factor != 1;
@@ -471,6 +477,31 @@ def transit_label_search(graph, agent, transit_fare_set, microtransit_start_fare
             {dest: L_mfare[d]}, trajectory(L_cost), trajectory(L_time), trajectory(L_dist))
 
 
+_TRANSIT_SEARCH = []  # the transit search of this run, chosen once by transit_search()
+
+
+def transit_search():
+    """The transit search the run uses (since 2026-12-07): with numba_path_search True the compiled one
+    (helpers/transit_search_nb.py), else the reference transit_label_search above; both give the same results.
+    Chosen and printed at the first call (model.run_model calls it at the start of the run). Stops the run if Numba
+    cannot be imported, or if either version changed since tools/check_transit_search.py last found them to agree."""
+    if not _TRANSIT_SEARCH:
+        if config.NUMBA_PATH_SEARCH:
+            try:
+                import numba
+                from mtsm_model.helpers import transit_search_nb
+            except ImportError as error:
+                sys.exit("ERROR: numba_path_search is True, but Numba cannot be imported (%s): install it "
+                         "(env/README.md) or set numba_path_search to False" % error)
+            transit_search_nb.check_fingerprint()
+            _TRANSIT_SEARCH.append(transit_search_nb.transit_label_search)
+            print("transit path search: compiled with Numba %s (numba_path_search True)" % numba.__version__)
+        else:
+            _TRANSIT_SEARCH.append(transit_label_search)
+            print("transit path search: the Python reference (numba_path_search False)")
+    return _TRANSIT_SEARCH[0]
+
+
 def generalized_cost_dijsktra_OD_heap(study_area,graph, agent,transit_fare_set,microtransit_start_fare,microtransit_dist_based_rate, PkFareFactor,OffPkFareFactor,Fixed2MicroFactor,Micro2FixedFactor,mode,verbose=False, total_rejection_penalty=0, iteration=0):  # mode="T" or mode="C"
     """Least generalized cost path. mode "T": transit (transit_label_search; since 2026-11-25 the values at the
     destination and the finished trajectories). mode "C": car, a Dijkstra search over nodes (car links only; the values
@@ -489,9 +520,10 @@ def generalized_cost_dijsktra_OD_heap(study_area,graph, agent,transit_fare_set,m
         peak_factor = OffPkFareFactor
 
     if mode == "T":
-        return transit_label_search(graph, agent, transit_fare_set, microtransit_start_fare,
-                                    microtransit_dist_based_rate, peak_factor, Fixed2MicroFactor, Micro2FixedFactor,
-                                    total_rejection_penalty, iteration)
+        # transit_label_search or its compiled version (numba_path_search; since 2026-12-07)
+        return transit_search()(graph, agent, transit_fare_set, microtransit_start_fare,
+                                microtransit_dist_based_rate, peak_factor, Fixed2MicroFactor, Micro2FixedFactor,
+                                total_rejection_penalty, iteration)
     if mode != "C":
         raise ValueError("mode must be T or C, not %r" % mode)
 

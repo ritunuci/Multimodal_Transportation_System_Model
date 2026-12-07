@@ -1,0 +1,4 @@
+# written by tools/check_transit_search.py when the reference and the compiled transit search agreed; do not edit
+reference,3bd9b841e82df79139284c37983eb4fdcf2fc592643a8ab502d51ca15794303f
+compiled,66241ec6a7ae4df80351c78cf16fae8a62b2c96f912c0053bd69322da73173e2
+checked,2026-12-07 4464 searches on 36 networks, no differences
