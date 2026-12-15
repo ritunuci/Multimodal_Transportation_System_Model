@@ -9,7 +9,8 @@ config.derive_node_numbering before this check runs.
 
 Errors (user's decision 2, 2026-11-24): missing files or columns, values of the wrong type, link types or node numbers
 that break the numbering rule, FRT boarding links with 0 s or alighting links with more, trips that do not start and
-end at walk nodes or a repeated request_id, negative travel coefficients, FRT links that differ between files 3, 4, 6
+end at walk nodes or a repeated request_id, negative travel coefficients (since 2026-12-15 not the constants bt_c_0 and
+bt_t_0), FRT links that differ between files 3, 4, 6
 and 9 (by node pair and route; distances within 1 mm), a base-headway network (file 9) that is not file 4 at
 base_frt_headway, a route table (file 10) that does not fit the FRT links, an FRT stop with no boarding link, road
 edges that differ between FleetPy, the walk links and the microtransit links, or are missing from the car network,
@@ -34,6 +35,10 @@ NETWORK_COLUMNS = ["from_node", "to_node", "distance", "travel_time", "link_type
 DEMAND_COLUMNS = ["rq_time", "start", "end", "request_id", "bt_c_0", "bt_c_ivt", "bt_c_gas", "bt_t_0", "bt_t_wk",
                   "bt_m_wt", "bt_f_wt", "bt_m_ivt", "bt_f_ivt", "bt_f_trfer", "bt_t_fr", "income"]
 COEFFICIENTS = [c for c in DEMAND_COLUMNS if c.startswith("bt_")]
+# the constants may be negative (since 2026-12-15, the mode choice calibration: a negative transit constant). A constant
+# is the start cost of every path of its search, so it does not change the least-cost path; the searches need link
+# costs >= 0, not start costs
+CONSTANTS = ["bt_c_0", "bt_t_0"]
 # optional demand column auto_available (2026-11-24): the values network_algorithms.to_bool accepts
 AUTO_AVAILABLE_VALUES = {"true": True, "1": True, "1.0": True, "false": False, "0": False, "0.0": False}
 DISTANCE_TOLERANCE_M = 1e-3  # FRT link distances: file 6 differs from the super-networks in the 7th decimal place
@@ -375,9 +380,11 @@ def check_study_area(area, params, n, m):
         repeated = [k for k, c in Counter(t[col["request_id"]] for t in trips).items() if c > 1]
         if repeated:
             report.error(f"file 2: repeated request_id: {_examples(sorted(repeated))}")
-        negative = [i + 2 for i, t in enumerate(trips) if any(t[col[c]] < 0 for c in COEFFICIENTS)]
+        negative = [i + 2 for i, t in enumerate(trips)
+                    if any(t[col[c]] < 0 for c in COEFFICIENTS if c not in CONSTANTS)]
         if negative:
-            report.error(f"file 2: negative travel coefficients (bt_*) on lines {_examples(negative)}")
+            report.error(f"file 2: negative travel coefficients (bt_* other than bt_c_0, bt_t_0) on lines "
+                         f"{_examples(negative)}")
         if any(t[col["rq_time"]] < 0 for t in trips):
             report.error("file 2: negative rq_time")
         # trips outside the model's day are not modelled (since 2026-11-26, config.in_model_day): a note; the

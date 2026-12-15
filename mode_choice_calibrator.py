@@ -10,7 +10,9 @@ Calibrates the means of six betas so that MTSM's simulated mode shares match the
 The user's decisions (2026-12-14/15):
   - calibrated: the means of CALIBRATED (bt_t_0, bt_c_ivt, bt_t_wk, bt_f_wt, bt_f_ivt, bt_f_trfer). Not calibrated:
     bt_c_0 (stays 0; only bt_t_0 - bt_c_0 matters to the choice), the cost beta bt_c_gas (its 0.5 multiplier; bt_t_fr
-    = bt_c_gas), and bt_m_wt / bt_m_ivt (microtransit only: no effect in the frt_only run). SDs and floors unchanged;
+    = bt_c_gas), and bt_m_wt / bt_m_ivt (microtransit only: no effect in the frt_only run). SDs and floors unchanged,
+    except that the candidates' bt_t_0 has no floor (CANDIDATE_FLOORS; second calibration, 2026-12-15: a negative
+    transit constant allowed);
   - each candidate: MTSM's frt_only scenario at the base design (base_frt_headway, base_frt_fare of the area file) on
     demand_25pct.csv with the candidate's betas;
   - simulated shares: the evaluation file's rows car_mode_share (%), F_mode_share (%), W_mode_share (%), scenario
@@ -91,13 +93,19 @@ STUDY_AREA = "lemon_grove"
 # the means calibrated (user's decision 2026-12-15), in this order
 CALIBRATED = ["bt_t_0", "bt_c_ivt", "bt_t_wk", "bt_f_wt", "bt_f_ivt", "bt_f_trfer"]
 CURRENT_MEANS = {c: m for c, m, _, _ in BETAS if c in CALIBRATED}
-# bounds of the means (user's decision 2026-12-15, "fine for now"; test (c) used 0.2x to 5x the current means)
-BOUNDS = {"bt_t_0": (0.0, 5.0),
+# bounds of the means (user's decision 2026-12-15, "fine for now"; test (c) used 0.2x to 5x the current means).
+# bt_t_0: 0-5 in the first calibration (2026-12-15; its best candidates all at 0); -5 to 5 since the second (user's
+# decision 2026-12-15: allow a negative bt_t_0)
+BOUNDS = {"bt_t_0": (-5.0, 5.0),
           "bt_c_ivt": (0.05, 0.3),
           "bt_t_wk": (0.05, 0.5),
           "bt_f_wt": (0.05, 0.3),
           "bt_f_ivt": (0.05, 0.3),
           "bt_f_trfer": (0.1, 3.0)}
+# floors of the candidates' draws that differ from BETAS' (None: no floor). bt_t_0's floor 0 would cut a negative
+# mean's draws to 0 (second calibration, 2026-12-15). At the current means no bt_t_0 draw is below 0, so test (a)
+# still holds
+CANDIDATE_FLOORS = {"bt_t_0": None}
 
 # the demand file the candidates are drawn for (its rows, with the candidate's betas)
 SAMPLE_FILE = os.path.join(mtsm.MTSM_DIR, STUDY_AREA, "demand", "demand_25pct.csv")
@@ -126,25 +134,31 @@ RESULT_FIELDS = (["trial", "generator"] + CALIBRATED + ["sim_" + m for m in SHAR
                  + ["objective", "run_s", "finished"])
 
 
-def draw_betas(income, rng, mean_income=LEMON_GROVE_MEAN_INCOME, means=None):
+def draw_betas(income, rng, mean_income=LEMON_GROVE_MEAN_INCOME, means=None, floors=None):
     """The betas of n trips, as build_abm3_demand_files.build_area draws them.
 
     income: pandas Series of the trips' income per worker, in the order of the draws (trip_id order there).
     rng: a np.random.Generator in the state it has when the betas are drawn.
     mean_income: the area's mean income in the cost-beta mean (default: Lemon Grove's).
     means: {column: mean} replacing BETAS' means (not bt_c_gas, whose mean is per trip); default none.
+    floors: {column: floor} replacing BETAS' floors (None: no floor); default none.
     Returns a DataFrame with the columns BETA_COLS and income's index.
     """
     means = dict(means or {})
+    floors = dict(floors or {})
     if "bt_c_gas" in means or set(means) - {c for c, *_ in BETAS}:
         raise ValueError("means: not a beta with one mean: %s" % sorted(means))
+    if set(floors) - {c for c, *_ in BETAS}:
+        raise ValueError("floors: not a beta: %s" % sorted(floors))
     n = len(income)
     t = pd.DataFrame(index=income.index)
     beta_income = np.maximum(income.values, INCOME_FLOOR)
     for col, mean, sd, floor in BETAS:
         mean = means.get(col, mean)
+        floor = floors.get(col, floor)
         m = 0.5 * mean_income / beta_income if mean is None else mean
-        t[col] = np.maximum(rng.normal(m, sd, n), floor)
+        draws = rng.normal(m, sd, n)
+        t[col] = draws if floor is None else np.maximum(draws, floor)
     t["bt_t_fr"] = t.bt_c_gas
     return t
 
@@ -181,8 +195,8 @@ class SampleBetas:
         self.rid_idx = self.header.index("request_id")
 
     def text(self, means=None):
-        """The sample file's text (CRLF) with the betas drawn at these means."""
-        b = draw_betas(self.income, beta_rng(), means=means)
+        """The sample file's text (CRLF) with the betas drawn at these means (and CANDIDATE_FLOORS)."""
+        b = draw_betas(self.income, beta_rng(), means=means, floors=CANDIDATE_FLOORS)
         values = {c: dict(zip(self.request_ids, b[c].values)) for c in BETA_COLS}
         out = [self.lines[0]]
         for line in self.lines[1:]:

@@ -326,7 +326,8 @@ except where it says "warning". Lemon Grove: no error, one warning (rule 9), in 
 2. Node numbering: FleetPy's nodes are `0..N-1`; walk, car and type-0 links use only walk nodes; type-1 links only
    stop nodes; type-4 links only microtransit nodes; type-5 links join `i` and `M + i`.
 3. Type 2: boarding (walk -> stop) has `travel_time` > 0, alighting (stop -> walk) has 0.
-4. Every trip's `start` and `end` is a walk node; `request_id` is unique; no travel coefficient (`bt_*`) is negative.
+4. Every trip's `start` and `end` is a walk node; `request_id` is unique; no travel coefficient (`bt_*`) is negative,
+   except the constants `bt_c_0` and `bt_t_0` (since 2026-12-15).
    Until 2026-11-26 a trip departing at or after FleetPy's `end_time` (its constant config) was a warning (decision
    3; I-35); since then the run sets FleetPy's `start_time` and `end_time` itself (section 8). Trips departing
    outside the model's day (section 1) are a note, not an error (since 2026-11-26); rule 10 skips them.

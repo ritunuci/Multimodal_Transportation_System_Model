@@ -2217,6 +2217,19 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   0.180 (car 0.7133, FRT 0.0028, walk 0.2839) with `bt_c_ivt` at its bound 1.0 (about $120/h), which led to the
   bounds in (3). Suggested afterwards: run the best means once on the full demand and compare with the full file's
   shares.
+- First calibration (2026-12-15, 20 Sobol + 80 GP candidates, 48.5 min, 29-30 s each; results in
+  `mtsm_data/mode_choice_calibration_output/calibration_lemon_grove/`, not tracked): best Sobol 0.948, best GP **0.022**
+  (trial 93): `bt_t_0` 0.0, `bt_c_ivt` 0.135, `bt_t_wk` 0.165, `bt_f_wt` 0.190, `bt_f_ivt` 0.198, `bt_f_trfer` 0.1;
+  car 0.7105, FRT 0.00335, walk only 0.2862 (observed 0.7088 / 0.0033 / 0.2879). The 17 candidates under 0.1 all have
+  `bt_t_0` = 0 (its lower bound) and `bt_f_trfer` at 0.1 or 3.0 (either bound); `bt_t_wk` 0.151-0.176, `bt_f_wt`
+  0.175-0.195, `bt_c_ivt` 0.093-0.178, `bt_f_ivt` 0.149-0.300.
+- User's decisions for a second calibration (2026-12-15; the first one's results kept): allow a negative `bt_t_0`;
+  keep calibrating `bt_f_trfer`; the full-demand check held for now; 100 Sobol + 300 GP candidates. Done: `bt_t_0`
+  bounds -5 to 5 (my choice, the upper bound mirrored); the candidates' `bt_t_0` draws without the floor 0
+  (`CANDIDATE_FLOORS`; at the current means no draw is below 0, so test (a) still holds); `tools/check_study_area.py`
+  no longer stops on a negative `bt_c_0` or `bt_t_0` (the start cost of every path of its search; the searches need
+  link costs >= 0, which is still checked). Results in
+  `mtsm_data/mode_choice_calibration_output/calibration_lemon_grove_run2/`.
 
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
