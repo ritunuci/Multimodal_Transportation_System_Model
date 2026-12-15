@@ -33,7 +33,8 @@ LEMON_GROVE_MEAN_INCOME = 64785.74778834293
 #   frt       = WALK_LOC + WALK_PRM                 35 trips
 #   walk_only = WALK                             3,032 trips
 # the 142 trips of the other modes (TAXI, BIKE, TNC_SINGLE, EBIKE, SCH_BUS) are left out, so the shares are of 10,532
-# trips; rounded to 4 decimals
+# trips; rounded to 4 decimals. Those 142 trips were then removed from demand_25pct.csv (2026-12-14), which now has
+# the 10,532 trips
 LEMON_GROVE_MODE_SHARES = {"car": 0.7088, "frt": 0.0033, "walk_only": 0.2879}
 
 # TRPartA_demand_files (commit 768dca4): (column, mean, sd, floor); the cost mean is per row (None here)
