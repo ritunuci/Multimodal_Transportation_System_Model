@@ -27,6 +27,15 @@ INCOME_FLOOR = 5000
 # written (mtsm_data/lemon_grove/demand/demand.csv); hard-coded 2026-12-14 on the user's request
 LEMON_GROVE_MEAN_INCOME = 64785.74778834293
 
+# Lemon Grove mode shares (hard-coded 2026-12-14 on the user's request), from the trip_mode column of
+# mtsm_data/lemon_grove/demand/demand_25pct.csv (10,674 trips):
+#   car       = DRIVEALONE + SHARED2 + SHARED3   7,465 trips
+#   frt       = WALK_LOC + WALK_PRM                 35 trips
+#   walk_only = WALK                             3,032 trips
+# the 142 trips of the other modes (TAXI, BIKE, TNC_SINGLE, EBIKE, SCH_BUS) are left out, so the shares are of 10,532
+# trips; rounded to 4 decimals
+LEMON_GROVE_MODE_SHARES = {"car": 0.7088, "frt": 0.0033, "walk_only": 0.2879}
+
 # TRPartA_demand_files (commit 768dca4): (column, mean, sd, floor); the cost mean is per row (None here)
 BETAS = [("bt_c_0", 0.0, 0.0, 0.0),
          ("bt_c_ivt", 0.2, 0.047, 0.01),
