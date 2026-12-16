@@ -2230,6 +2230,13 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   no longer stops on a negative `bt_c_0` or `bt_t_0` (the start cost of every path of its search; the searches need
   link costs >= 0, which is still checked). Results in
   `mtsm_data/mode_choice_calibration_output/calibration_lemon_grove_run2/`.
+- Second calibration (2026-12-15, 06:08-12:05, 400 candidates, about 29 s per run plus the GP fit): best Sobol
+  0.285, best GP **0.016** (trial 164, no better one in the last 236): `bt_t_0` -0.754, `bt_c_ivt` 0.141, `bt_t_wk`
+  0.249, `bt_f_wt` 0.281, `bt_f_ivt` 0.177, `bt_f_trfer` 0.1; car 0.7087, FRT 0.00325, walk only 0.2881 (observed
+  0.7088 / 0.0033 / 0.2879). 91 candidates under 0.1, 32 under 0.05, in two groups: 24 with `bt_t_0` -1.10 to -0.10,
+  `bt_t_wk` 0.18-0.29, `bt_f_wt` 0.27-0.29; 8 with `bt_t_0` 0.83-0.97, `bt_t_wk` at its lower bound 0.05, `bt_f_wt`
+  0.10-0.13 (best 0.026). Across both, `bt_c_ivt` 0.12-0.20; `bt_f_ivt` and `bt_f_trfer` span their bounds. Three
+  shares (two free) do not pin down six means: the constant trades off against walking and FRT waiting.
 
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
