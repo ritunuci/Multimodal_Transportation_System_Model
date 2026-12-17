@@ -2237,6 +2237,12 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   `bt_t_wk` 0.18-0.29, `bt_f_wt` 0.27-0.29; 8 with `bt_t_0` 0.83-0.97, `bt_t_wk` at its lower bound 0.05, `bt_f_wt`
   0.10-0.13 (best 0.026). Across both, `bt_c_ivt` 0.12-0.20; `bt_f_ivt` and `bt_f_trfer` span their bounds. Three
   shares (two free) do not pin down six means: the constant trades off against walking and FRT waiting.
+- Sensitivity at run 2's best (2026-12-16, one mean at a time, the other five at trial 164; results in
+  `mtsm_data/mode_choice_calibration_output/sensitivity_run2_trial164/`, not tracked): trial 164 again gives the same
+  shares (objective 0.016). `bt_f_ivt` 0.05 / 0.10 / 0.15 / 0.177 / 0.20 / 0.25 / 0.30: FRT trips (of 10,462) 47 / 44 /
+  37 / 34 / 33 / 30 / 28, car 7,405-7,418, walk only 3,010-3,016; objective 0.363 / 0.276 / 0.072 / 0.016 / 0.045 /
+  0.132 / 0.191 (one FRT trip is about 0.03 of the objective). `bt_f_trfer` 0.1 to 3.0 (0.5 steps): no change at all
+  (shares identical to the last digit; `enable_num_transfer_penalty` is True), so no traveler's choice depends on it.
 
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
