@@ -461,9 +461,11 @@ def send_instruction(train_x, iteration_type):
 
 
 # Parameters for Ax experiment
-N_BATCH = 390  # Number of iterations in optimization loop   # used 150 before
+N_BATCH = 150  # Number of iterations in optimization loop   # 150 since 2026-12-17 (user's decision; 390 before, 150
+#                earlier); may be raised for a run continued with --resume
 BATCH_SIZE = 1  # Number of candidate points to be generated   # used 1 before
-n_samples = 170  # Initial sobol samples for training             # used 40 before
+n_samples = 50  # Initial sobol samples for training              # 50 since 2026-12-17 (user's decision; 170 before, 40
+#                earlier); fixed for a run (--resume checks it)
 # dimension = 3   # Number of input parameters
 # -18000 since 2026-11-12 (was -15000): since I-28 the subsidy objective includes the FRT cost difference to the base
 # headway, so fleet 7 with headway 10 is near -15,200.

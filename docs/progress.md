@@ -2246,6 +2246,23 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   the Sobol stage, killed in the BO stage, killed between a candidate's row and its hypervolume line, extended
   `N_BATCH`: every candidate run once, the resumed hypervolumes equal the earlier ones, the final files hold all
   candidates; a changed `n_samples` and a folder without `--resume` stop the run. Not tested with the real model.
+- HPC set up (2026-12-16/17, by the user, steps from here): clone of `TRA_resubmission` in
+  `/dfs6b/pub/rituns/TRA_fare_paper/MTSM_project` (public repository; a local clone checked first: input checks pass,
+  a 10 % `micro` run from it converged), env `/data/homezvol2/rituns/.conda/envs/TRA_fare_paper` from
+  `env/TRA_fare_paper.yml`; `tools/check_transit_search.py --no-record` there: no differences (1,116 searches; 9
+  networks in a fresh clone). Gurobi: the old WLS license in `~/gurobi.lic` had expired; replaced by a new academic WLS
+  license (works on the compute nodes; HPC3 also has a module `gurobi/12.0.3`, not used). Test run of
+  `bo_base_config_lemon_grove_25pct.csv` on a compute node: 10:05 (PC 9:40), and the four mode-share rows equal the
+  PC's to the last digit in both columns (also `FRT_and_micro`, with FleetPy and Gurobi).
+- User's decisions (2026-12-17): `ref_point` stays [-18000, 0]; **50 Sobol + 150 BO candidates** (`n_samples`,
+  `N_BATCH`; were 170 + 390; suggested 32 + 128); results backup `/dfs6b/pub/rituns/TRA_fare_paper/
+  BO_results_lemon_grove_run1`. About 200 candidates at 10-38 min: ~1.5 to ~5 days.
+- `Bayesian_optimization_HPC.sub` (2026-12-17; from the reference job file, which is not part of the project): copies
+  the clone into `$TMPDIR` (not `.git`, earlier results or model outputs), copies an earlier job's results in when the
+  backup folder holds a run, activates the env, sets `MTSM_BO_PERSIST_DIR`, runs the optimizer with `--resume
+  --config <25 % base file>`, and copies the results to the backup folder on exit (also on SIGTERM at the time
+  limit or `scancel`). 2 CPUs, 16 GB (to check with `seff`), 12 days. LF line endings (`* -text` keeps them).
+  Not run yet.
 
 ## Later option: faster optimizer runs (held, 2026-12-16)
 

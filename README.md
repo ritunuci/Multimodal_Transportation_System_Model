@@ -126,6 +126,9 @@ far to the experiment again with their results from `per_call_results.csv` (no m
 one. It needs the run's `run_settings.json` (Sobol count and seed, batch size, `ref_point`, search space; `N_BATCH`
 may change) and the same base file; the Sobol points are seeded for this. The hypervolume of each BO iteration goes
 to `hypervolume.csv` (until then printed only), the exact BO candidates to `bo_candidates.csv`.
+On UCI's HPC3: `sbatch Bayesian_optimization_HPC.sub` (paths, env `TRA_fare_paper` and the backup folder are set in
+the file; submitting it again continues a run whose job ended; LF line endings). Setting up the clone and the env:
+`env/README.md`, "On the HPC".
 
 ### Transit path search
 

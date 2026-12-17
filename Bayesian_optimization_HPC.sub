@@ -1,0 +1,107 @@
+#!/bin/bash
+#SBATCH --job-name=TRA_BO_LG25
+#SBATCH -A HYLANDM_LAB
+#SBATCH -p standard
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=2
+#SBATCH --mem=16G
+#SBATCH --time=12-00:00:00
+#SBATCH --tmp=10G
+#SBATCH --output=/data/homezvol2/rituns/slurm-TRA-BO-%j.out
+#SBATCH --error=/data/homezvol2/rituns/slurm-TRA-BO-%j.err
+
+# The MTSM optimizer (Bayesian_optimization_script.py) on UCI's HPC3, Lemon Grove, 25 % demand (2026-12-17).
+#   sbatch Bayesian_optimization_HPC.sub        (from anywhere; the paths below are absolute)
+# The project is copied from SOURCE_DIR into the node's $TMPDIR and runs there ($TMPDIR is deleted when the job ends).
+# The optimizer copies its results folder to PERSIST_DIR after every candidate (MTSM_BO_PERSIST_DIR); this script
+# copies it once more when the job ends. If PERSIST_DIR already holds a run (a job that was killed or hit the time
+# limit), that run is copied back in first and continued (--resume): submit the same file again to continue.
+# A NEW run needs a new or empty PERSIST_DIR (change the name below).
+# CPUs: one model run at a time, which uses about one core (FleetPy n_cpu_per_sim 1); 2 for the optimizer besides.
+# Memory: check the first job with `seff <jobid>` and adjust --mem.
+# This file has LF line endings (bash on the HPC does not run CRLF scripts); keep them.
+
+set -Eeuo pipefail
+
+SOURCE_DIR=/dfs6b/pub/rituns/TRA_fare_paper/MTSM_project
+PERSIST_DIR=/dfs6b/pub/rituns/TRA_fare_paper/BO_results_lemon_grove_run1
+ENV_PREFIX=/data/homezvol2/rituns/.conda/envs/TRA_fare_paper
+BASE_CONFIG=mtsm_data/input_parameter/bo_base_config_lemon_grove_25pct.csv
+PYTHON_SCRIPT=Bayesian_optimization_script.py
+
+: "${TMPDIR:?SLURM did not provide TMPDIR}"
+WORK_DIR="$TMPDIR/MTSM_project"
+# the optimizer's results folder (mtsm_paths.optimization_results_dir) inside the copy
+WORK_RESULTS="$WORK_DIR/mtsm_data/Bayesian_optimization_output/BO_results_lemon_grove"
+
+copy_back() {
+    local run_status=$?
+    local copy_status=0
+    trap - EXIT
+    set +e
+    echo "[$(date -Is)] Job ending with status $run_status; copying the results to $PERSIST_DIR"
+    if [[ -d "$WORK_RESULTS" ]]; then
+        mkdir -p "$PERSIST_DIR"
+        rsync -a "$WORK_RESULTS/" "$PERSIST_DIR/" || copy_status=1
+    fi
+    if [[ $copy_status -ne 0 ]]; then
+        echo "WARNING: copying the results failed; the optimizer's own copy after the last candidate is in $PERSIST_DIR" >&2
+        if [[ $run_status -eq 0 ]]; then
+            run_status=1
+        fi
+    fi
+    exit "$run_status"
+}
+trap copy_back EXIT
+# SLURM sends SIGTERM at the time limit or on scancel: end through copy_back
+trap 'echo "[$(date -Is)] SIGTERM received"; exit 143' TERM
+
+command -v rsync >/dev/null || { echo "rsync is required on the compute node" >&2; exit 1; }
+test -d "$SOURCE_DIR" || { echo "Project not found: $SOURCE_DIR" >&2; exit 1; }
+test -f "$SOURCE_DIR/$PYTHON_SCRIPT" || { echo "Missing $PYTHON_SCRIPT in $SOURCE_DIR" >&2; exit 1; }
+test -f "$SOURCE_DIR/$BASE_CONFIG" || { echo "Missing $BASE_CONFIG in $SOURCE_DIR" >&2; exit 1; }
+test -f "$HOME/gurobi.lic" || { echo "No Gurobi license in $HOME/gurobi.lic" >&2; exit 1; }
+
+echo "[$(date -Is)] Project: $SOURCE_DIR at $(git -C "$SOURCE_DIR" log -1 --format='%h %s' 2>/dev/null || echo '?')"
+if [[ -n "$(git -C "$SOURCE_DIR" status --porcelain --untracked-files=no 2>/dev/null)" ]]; then
+    echo "WARNING: $SOURCE_DIR has uncommitted changes to tracked files; they are run as they are" >&2
+fi
+
+# Copy code and inputs; not git, earlier results, nor the outputs of earlier model runs
+echo "[$(date -Is)] Copying the project to $WORK_DIR"
+mkdir -p "$WORK_DIR"
+rsync -a \
+    --exclude='/.git/' \
+    --exclude='/mtsm_data/Bayesian_optimization_output/' \
+    --exclude='/mtsm_data/mode_choice_calibration_output/' \
+    --exclude='/mtsm_data/*/output/*' \
+    --exclude='/fleetpy/studies/example_study/results/' \
+    "$SOURCE_DIR/" "$WORK_DIR/"
+mkdir -p "$WORK_DIR/fleetpy/studies/example_study/results"
+
+# An earlier job of this run: copy its results in, so that --resume continues it
+if [[ -f "$PERSIST_DIR/per_call_results.csv" ]]; then
+    echo "[$(date -Is)] Continuing the run in $PERSIST_DIR"
+    mkdir -p "$WORK_RESULTS"
+    rsync -a "$PERSIST_DIR/" "$WORK_RESULTS/"
+else
+    echo "[$(date -Is)] New run; results to $PERSIST_DIR"
+fi
+
+module load anaconda/2024.06
+eval "$(/opt/apps/anaconda/2024.06/bin/conda shell.bash hook)"
+set +u  # conda's activation scripts use unset variables
+conda activate "$ENV_PREFIX"
+set -u
+
+echo "SLURM_JOB_ID=$SLURM_JOB_ID"
+echo "TMPDIR=$TMPDIR"
+echo "CONDA_PREFIX=${CONDA_PREFIX:-<unset>}"
+echo "Python executable: $(which python)"
+
+export MTSM_BO_PERSIST_DIR="$PERSIST_DIR"
+export MKL_THREADING_LAYER=SEQUENTIAL
+unset MTSM_CONFIG_FILE PYTHONPATH
+cd "$WORK_DIR"
+python -u "$PYTHON_SCRIPT" --resume --config "$BASE_CONFIG"
