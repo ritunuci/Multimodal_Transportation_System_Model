@@ -2182,6 +2182,23 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   vs their `offp_` runs; the 25 % candidate vs `timing_25pct_after_2026-12-06`: **18:12 -> 6:38**, transit searches
   738 s -> 50 s (copies `output/nb_*_2026-12-07/`, `nbfalse_micro_10pct_2026-12-07/`).
 
+## Calibrated demand files from `modechoice-model-calibration` (2026-12-16)
+
+- The mode choice was calibrated on the branch `modechoice-model-calibration` (its `docs/progress.md`, section "Mode
+  choice calibration"; `mode_choice_calibrator.py` there). On the user's request its three Lemon Grove demand files
+  were brought here unchanged: `demand.csv`, `demand_25pct.csv`, `demand_10pct.csv`, with the betas drawn again at
+  the calibrated means (trial 164 of the second calibration, `bt_f_trfer` 0.5): `bt_t_0` -0.754, `bt_c_ivt` 0.141,
+  `bt_t_wk` 0.249, `bt_f_wt` 0.281, `bt_f_ivt` 0.177, `bt_f_trfer` 0.5 (other means, SDs, the cost beta and every
+  other field as before; `bt_t_0` without its floor 0, so negative for every trip). `demand_25pct.csv` also lost the
+  142 trips outside car, FRT and walk only (10,532 rows; 10,674 before).
+- Also brought over: `tools/check_study_area.py` and the rule in `docs/study_area_inputs.md` (the constants `bt_c_0`
+  and `bt_t_0` may be negative; without this the run stops at startup). `tools/check_inputs.py --write lemon_grove`:
+  only `demand.csv`'s entry changed (the manifest equals the calibration branch's).
+- Check run here (`frt_only` at the base design, `demand_upscaling` 0.25 on `demand_25pct.csv`): car 0.70866, FRT
+  0.00325, walk only 0.28809 (observed 0.7088 / 0.0033 / 0.2879; 263 travelers without a car); the evaluation file is
+  byte-identical to the calibration branch's check run. Every full run here now uses the calibrated betas; the
+  reference results are of the old ones.
+
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
 Done on 2026-12-07 (the section above); this note is kept as written.
