@@ -2247,6 +2247,32 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   `N_BATCH`: every candidate run once, the resumed hypervolumes equal the earlier ones, the final files hold all
   candidates; a changed `n_samples` and a folder without `--resume` stop the run. Not tested with the real model.
 
+## Later option: faster optimizer runs (held, 2026-12-16)
+
+Nothing built yet. The user's choice, to be taken up if the HPC run takes too long: **run the Sobol candidates in
+parallel (option 2 below), Sobol stage only; the BO stage keeps `BATCH_SIZE` 1.**
+
+- Why (user's question: spread the path searches over cores, since some runs are still slow after Numba): the path
+  searches are not where the time goes. From the run logs (FleetPy's progress bars), 25 % `micro`: frozen design 580 s,
+  FleetPy 365 s (63 %); worst-case subsidy design (2026-12-16, low fares) 2,257 s, FleetPy ~2,122 s (94 %: 620 s in
+  iteration 0 with 7,097 microtransit requests, then ~190 s per iteration). The transit searches take ~50 s per run
+  since Numba; workers on top would save under a minute (prototype of 2026-12-07), under 3 % of a slow candidate.
+- Options considered:
+  1. Skip FleetPy when its input is the same as in the previous iteration (reuse its results). In the worst case
+     iterations 4-9 gave FleetPy the same requests per period (1,808; the same number served), the convergence value
+     reached 0.0 at iteration 8 and still a 9th FleetPy run followed (two passing iterations are needed; the averaged
+     rejection penalty keeps moving the probabilities). Would save ~4-5 of 9 FleetPy runs there (~15 min), ~3-4 in
+     the frozen design (~3.5 min), with the same results if the input files are identical and FleetPy is
+     deterministic: to be checked first (a run saving FleetPy's input per iteration). A change in MTSM's loop.
+  2. **Chosen (held):** several candidates at once on the HPC (the job has 6 cores; a candidate uses about one). The
+     170 Sobol candidates are independent: up to ~6x faster for that stage. Each parallel model run needs its own
+     copy of the project (the model and FleetPy write to fixed folders). BO stage: stays one candidate at a time
+     (`BATCH_SIZE` 1; parallel BO would change how candidates are proposed, and `--resume` supports batch 1 only).
+  3. FleetPy's own `n_cpu_per_sim` > 1: third-party behavior, may parallelize only part and may change results; would
+     need testing.
+- Run time to watch: candidates take 10 to 38 min, so 170 + 390 = 560 candidates take ~4 to ~15 days (job limit
+  12 days; `--resume` continues a killed job).
+
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
 Done on 2026-12-07 (the section above); this note is kept as written.
