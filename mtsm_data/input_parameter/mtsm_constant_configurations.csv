@@ -1,5 +1,5 @@
 parameter_name,parameter_value,description
-study_area,lemon_grove,study area: the folder mtsm_data/<area>/ with its inputs and area_parameters.csv (only lemon_grove is supported)
+study_area,lemon_grove,study area: the folder mtsm_data/<area>/ with its inputs and area_parameters.csv (e.g. lemon_grove, downtown_sd)
 transit_fare,3.615388,FRT fare ($)
 microtransit_dist_based_rate,5,microtransit distance-based fare ($/mile)
 microtransit_start_fare,2.3811314,microtransit start fare ($)

@@ -2376,6 +2376,23 @@ parallel (option 2 below), Sobol stage only; the BO stage keeps `BATCH_SIZE` 1.*
 - Run time to watch: candidates take 10 to 38 min, so 170 + 390 = 560 candidates take ~4 to ~15 days (job limit
   12 days; `--resume` continues a killed job).
 
+## Downtown San Diego: the second study area (2026-12-17)
+
+- User's request: repeat the Lemon Grove pipeline for Downtown San Diego. No new branch (the code takes the area from
+  the model file; `mtsm_data/<area>/` per area); `modechoice-model-calibration` merged here first (section above).
+- TRA's files (`new_DT_data/downtown_sd/`, in `.git/info/exclude`) moved into `mtsm_data/downtown_sd/` as Lemon
+  Grove's were, with the I-35 fix at the move (TRA's microtransit links held car time x 1.4); Lemon Grove's
+  `area_parameters.csv` (base headway 20, base fare $2.50: user's decision, the same as Lemon Grove) and FleetPy
+  settings files with the area name changed. Record: `docs/new_downtown_data_move.md` (source TRA commit 2d55aea, the
+  seed replay, every file, checks, the first run). `check_study_area.py downtown_sd`: 0 errors.
+- `mtsm_data/input_parameter/bo_base_config_downtown_sd_25pct.csv`: Lemon Grove's 25 % base file with `study_area`
+  `downtown_sd`. The model files' `study_area` description no longer says "only lemon_grove is supported".
+- First run (25 %, `micro`, frozen design, fleet 7): 14:16; base case car 0.510, FRT 0.015, walk only 0.475 against
+  the observed 0.298 / 0.006 / 0.696 (TRA's uncalibrated betas); microtransit rejection rate 0.43.
+- Next (user's go-ahead 2026-12-17): the mode choice calibration for Downtown (observed shares of the 25 % file, the
+  2,178 trips of other modes removed from it); then the HPC job file for several runs at once (user: both areas,
+  several times, possibly simultaneously) and Downtown's optimizer settings.
+
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
 Done on 2026-12-07 (the section above); this note is kept as written.
