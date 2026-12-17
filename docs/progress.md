@@ -2222,6 +2222,11 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   0.25, `sample_demand_file` `demand/demand_25pct.csv` (byte-identical to the model file of the 25 % `micro` run
   of 2026-12-16); run as `python Bayesian_optimization_script.py --config mtsm_data/input_parameter/
   bo_base_config_lemon_grove_25pct.csv`. The frozen file is unchanged.
+- The env for the HPC (2026-12-16, user's request: a .yml in the repository, env name `TRA_fare_paper`):
+  `env/TRA_fare_paper.yml`, written from the `fleetpy` lock files (same versions; conda-forge; no Windows-only
+  packages; torch `2.9.0+cpu`). The first try with any MKL `libblas` build did not solve (the newest needs MKL 2026);
+  pinned to build 35 as on the PC. Checked: conda solves it for linux-64, pip resolves the 103 pip packages to the
+  locked versions. Steps, Gurobi and the test run: `env/README.md`, "On the HPC".
 
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 

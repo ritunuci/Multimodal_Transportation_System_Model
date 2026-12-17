@@ -57,3 +57,39 @@ with the locked one; it leaves conda's setuptools as it is.
 
 It compares the running interpreter's environment with the lock files and lists every package that is missing or
 not in the lock (exit code 1 if anything differs).
+
+## On the HPC (Linux): `TRA_fare_paper.yml`
+
+`env/TRA_fare_paper.yml` (2026-12-16) is the same environment for Linux, named `TRA_fare_paper`, for running the
+model and the optimizer on UCI's HPC3. It is written from the lock files above: the same version of every package,
+except that the Windows-only conda packages are left out, the conda packages come from conda-forge (the conda file
+is win-64 only; `libblas` build 35 `mkl` keeps numpy / scipy on MKL 2024.2.2 as here), and torch is the CPU build
+`2.9.0+cpu` (PyPI's Linux torch is the CUDA build). Checked here before it was committed: conda solves its part for
+linux-64 (with glibc 2.28), and pip resolves all 103 pip packages to the locked versions for Linux / Python 3.10 with
+wheels only (the torch wheel needs glibc 2.28 or newer). Not yet installed on the HPC.
+
+On a compute node (not the login node), from the repository root:
+
+    srun -p free --pty --mem=8G -c 2 -t 03:00:00 /bin/bash -i
+    module load anaconda/2024.06
+    eval "$(/opt/apps/anaconda/2024.06/bin/conda shell.bash hook)"
+    conda env create -f env/TRA_fare_paper.yml
+    conda activate TRA_fare_paper
+    pip check
+    python -c "import numpy, scipy, torch, ax, botorch, gurobipy, numba, geopandas; print(torch.__version__)"
+
+`python tools/export_env.py` there lists the conda packages as different (the lock is win-64) and torch as
+`2.9.0+cpu`; nothing else should differ.
+
+**Gurobi**: the license of this PC does not work there. Use HPC3's Gurobi if it has one (`module avail gurobi`; it
+must cover gurobipy 12) or an academic WLS license from gurobi.com (its `gurobi.lic` in the HPC home folder or
+`GRB_LICENSE_FILE`); check with `python -c "import gurobipy as g; g.Model()"`. The license never goes into the repository.
+
+**Test run** (about 10 min here):
+
+    export MKL_THREADING_LAYER=SEQUENTIAL
+    python run_examples_new_parking.py --config mtsm_data/input_parameter/bo_base_config_lemon_grove_25pct.csv
+
+On this PC (2026-12-16) the evaluation file gave, column `FRT_only`: car 0.70866, FRT 0.00325, walk only 0.28809;
+column `FRT_and_micro`: car 0.69776, FRT 0.00593, walk only 0.28140, microtransit 0.01482. `FRT_only` should be the
+same; `FRT_and_micro` can differ in the last digits on another OS / CPU (`docs/progress.md`).
