@@ -2199,6 +2199,30 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   byte-identical to the calibration branch's check run. Every full run here now uses the calibrated betas; the
   reference results are of the old ones.
 
+## Optimizer on the HPC: results backed up from `$TMPDIR` (2026-12-16)
+
+- User's request: run `Bayesian_optimization_script.py` on UCI's HPC with the `$TMPDIR` mechanism of another project
+  (its `calibration_script_final_sc_3_with_CV_no_tt_obj_tmpdir.py` and `calibration_HPC_sc_3_no_tt_obj_tmpdir.sub`,
+  placed at the root for reference only, to be deleted afterwards). There the job script copies the project into
+  the node's `$TMPDIR`, runs there, restores earlier checkpoints first and copies the results back on exit; the
+  script rsyncs its output folder to a permanent folder (`FLEETPY_CALIBRATION_PERSIST_DIR`) after every trial.
+- Done in the optimizer: `MTSM_BO_PERSIST_DIR` (absolute path); when set, `sync_results_to_persistent_storage()`
+  rsyncs `BO_results_<area>/` there at the start (fails at once if it cannot be written), after every candidate
+  (after its row in `per_call_results.csv`) and at the end; the run stops at startup if the folder already has files
+  (as for the results folder), if the path is not absolute or if `rsync` is missing. Unset (a PC): nothing copied.
+  No path changes: `mtsm_paths` takes every path from the code's folder, so the copy in `$TMPDIR` runs as it is.
+  Model runs: `sys.executable`, so the env the job activates (the env on the HPC: later).
+- Tested here: a relative path and the missing `rsync` (this PC has none) stop the run before anything is written.
+  The rsync itself is not tested yet (first on the HPC). Not done: resuming after a killed job (the reference
+  restores Ax checkpoints; this optimizer has none and refuses a results folder with files); the `.sub` file.
+- User's decision (2026-12-16): the optimization runs on the 25 % demand. So no resume: 170 Sobol + 390 BO candidates at
+  about 10 min each (9 min 40 s for the frozen design here) take about 4 days, within the job's 12 days; a killed job's
+  finished candidates are on the permanent folder. Base file for it: `mtsm_data/input_parameter/
+  bo_base_config_lemon_grove_25pct.csv`, the frozen model file with `demand_upscaling` True, `demand_sample_share`
+  0.25, `sample_demand_file` `demand/demand_25pct.csv` (byte-identical to the model file of the 25 % `micro` run
+  of 2026-12-16); run as `python Bayesian_optimization_script.py --config mtsm_data/input_parameter/
+  bo_base_config_lemon_grove_25pct.csv`. The frozen file is unchanged.
+
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
 Done on 2026-12-07 (the section above); this note is kept as written.

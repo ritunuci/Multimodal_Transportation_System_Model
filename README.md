@@ -116,6 +116,10 @@ folder already holds an earlier run's results, the optimizer stops at once: move
 Neither the frozen nor the base file is changed. The script sets `MKL_THREADING_LAYER=SEQUENTIAL` for itself and the model
 runs it starts: without it, numpy's linear algebra crashes in the `fleetpy` env (`docs/open_issues.md`, I-27); the
 model's results do not depend on it.
+On an HPC the job script runs a copy of the project in the compute node's `$TMPDIR` (deleted when the job ends). With
+`MTSM_BO_PERSIST_DIR` set to an absolute folder on permanent storage, the optimizer copies its results folder there
+with `rsync` at the start, after every candidate and at the end (since 2026-12-16); it stops at once if that folder
+already has files or `rsync` is missing. Without the variable nothing is copied.
 
 ### Transit path search
 

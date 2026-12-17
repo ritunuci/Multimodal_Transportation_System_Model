@@ -71,6 +71,24 @@ if any(files for _, _, files in os.walk(optimization_folder_path)):
     _folder = os.path.basename(optimization_folder_path)
     sys.exit(f"ERROR: {optimization_folder_path} already has the results of an earlier run. Move or rename it first, "
              f"e.g. {_folder} -> {_folder}_{time.strftime('%Y-%m-%d')}; this run then writes a new {_folder}.")
+
+# ---- HPC: the run in the compute node's $TMPDIR, the results backed up to permanent storage (since 2026-12-16) ----
+# On the HPC the job script (.sub) copies the project into the node's $TMPDIR and runs this script there, so every path
+# here (mtsm_paths: relative to the code) points into $TMPDIR, which is deleted when the job ends. With
+# MTSM_BO_PERSIST_DIR set (an absolute path to a folder on permanent storage, e.g. on /pub), the results folder is
+# copied there with rsync at the start, after every candidate and at the end, so a finished candidate is kept even if
+# the job is killed. Without it (a run on a PC) nothing is copied. Adapted from the $TMPDIR mechanism of the FleetPy
+# calibration script (FLEETPY_CALIBRATION_PERSIST_DIR there).
+PERSIST_DIR = os.environ.get("MTSM_BO_PERSIST_DIR") or None
+if PERSIST_DIR:
+    if not os.path.isabs(PERSIST_DIR):
+        sys.exit(f"ERROR: MTSM_BO_PERSIST_DIR must be an absolute path, not {PERSIST_DIR}")
+    if shutil.which("rsync") is None:
+        sys.exit("ERROR: MTSM_BO_PERSIST_DIR is set, but rsync is not available")
+    # as for the results folder: an earlier run's results are never overwritten
+    if any(files for _, _, files in os.walk(PERSIST_DIR)):
+        sys.exit(f"ERROR: MTSM_BO_PERSIST_DIR {PERSIST_DIR} already has files (an earlier run?). Give an empty or new "
+                 f"folder.")
 indv_res_folder_path = os.path.join(optimization_folder_path, "indv_res")
 agg_sim_output_folder_path = os.path.join(optimization_folder_path, "per_itr_agg_sim_output")
 os.makedirs(optimization_folder_path, exist_ok=True)
@@ -98,6 +116,18 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 logger.info(f"Base parameter file: {BASE_CONFIG_FILE} (copy: base_config.csv); study area: {STUDY_AREA}; "
             f"results: {optimization_folder_path}")
+logger.info(f"Results backed up to: {PERSIST_DIR}" if PERSIST_DIR else "Results not backed up (MTSM_BO_PERSIST_DIR not set)")
+
+
+def sync_results_to_persistent_storage():
+    """Copy the results folder to MTSM_BO_PERSIST_DIR (rsync copies only what changed); nothing without it. An rsync
+    error stops the run rather than letting it go on with results that are not backed up."""
+    if not PERSIST_DIR:
+        return
+    os.makedirs(PERSIST_DIR, exist_ok=True)
+    subprocess.run(["rsync", "-a", optimization_folder_path.rstrip("/") + "/", PERSIST_DIR.rstrip("/") + "/"],
+                   check=True)
+    logger.info(f"Results synced to {PERSIST_DIR}")
 
 PARAM_COLS = [
     "Transit Fare ($)",
@@ -212,6 +242,7 @@ def append_per_call_row(param_values, objective_values, metric_values, iteration
 
 # Initialize the CSV immediately at startup
 init_per_call_results_csv()
+sync_results_to_persistent_storage()  # HPC: fails at once if the backup folder cannot be written
 
 
 # The model's evaluation file: one line per metric (first column), then one column per case.
@@ -376,6 +407,7 @@ def send_instruction(train_x, iteration_type):
         metric_values=other_metric,  # long vector
         iteration_type=iteration_type
     )
+    sync_results_to_persistent_storage()  # HPC: this candidate's files and row are kept even if the job is killed
 
     return received_output_list, received_other_metrics_list
 
@@ -692,4 +724,5 @@ df_total_non_dom.to_csv(os.path.join(optimization_folder_path, "non_dominated_da
 # ----------------------------------------------------------------------------------------------------------------------
 print(f"Hypervolumes: {hv_list}")
 print(f"Non-dom batch numbers: {non_dominated_batch_numbers}")
+sync_results_to_persistent_storage()  # HPC: the result files written after the loop
 # ----------------------------------------------------------------------------------------------------------------------
