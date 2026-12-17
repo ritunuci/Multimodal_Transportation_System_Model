@@ -2258,6 +2258,10 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   `auto_available` False (model log); they get no car path (`iteration.py`) and transit with probability 1
   (`choice.choice_probabilities`). In the last sensitivity run all 263 have mode T and probability [0, 1] in
   `individual_results_frt_only_...` and `individual_results_non_micro_...`.
+- Check run on the revised `demand_25pct.csv` itself (2026-12-16; `frt_only` at the base design, `demand_upscaling`
+  0.25; model file, log and a copy of the evaluation file in
+  `mtsm_data/mode_choice_calibration_output/check_25pct_calibrated/`): car 0.70866, FRT 0.00325, walk only 0.28809
+  (7,414 / 34 / 3,014 of 10,462), objective 0.016, the same to the last digit as the sensitivity run with these means.
 
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
