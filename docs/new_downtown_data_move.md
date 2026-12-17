@@ -22,7 +22,8 @@ file of the new data went where, what was changed, and the checks.
   which areas a run built. Replayed and equal to the files: `rq_time`, the start and end nodes, the 10 betas (to the
   CSV's precision), `parking_dur_min` (drawn after the betas) and the 1 % debug sample. For the calibrator: 184,751
   trips written, 6,911 dropped for income 0 and 16,665 for no distinct end node (201,416 trips before the node
-  draws), mean income per worker 81,410.04850252757.
+  draws), mean income per worker 81,410.0485025276 (the mean of `demand.csv`'s `income` in its row order, read
+  exactly: the value that gives TRA's `bt_c_gas` bit for bit; summed in trip_id order it is 81,410.04850252757).
 - **User's decisions (2026-12-17):** folder `downtown_sd` (TRA's name); the same periods and model day as Lemon
   Grove; `area_parameters.csv` and the FleetPy settings files start from Lemon Grove's; the first run on the 25 %
   file with `demand_upscaling`.
@@ -78,7 +79,7 @@ the model reads (`choice.trip_costs`): Downtown's car trips pay parking.
   `study_area` `downtown_sd` (the only difference: the frozen design, fleet 7, `micro`, `demand_upscaling` True on
   `demand/demand_25pct.csv`, share 0.25).
 - The `study_area` description said "(only lemon_grove is supported)", stale since 2026-11-24; revised (user's request,
-  2026-12-17) to "(e.g. lemon_grove, downtown_sd)" in this file and in the frozen model file
+  2026-12-17) to "(e.g. lemon_grove or downtown_sd)" in this file and in the frozen model file
   (`mtsm_data/MANIFEST.csv` rewritten). Not yet in `bo_base_config_lemon_grove_25pct.csv`: the HPC job running with
   it (60682444) compares it byte for byte with its `base_config.csv` on `--resume`.
 

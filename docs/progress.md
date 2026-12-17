@@ -2392,6 +2392,24 @@ parallel (option 2 below), Sobol stage only; the BO stage keeps `BATCH_SIZE` 1.*
 - Next (user's go-ahead 2026-12-17): the mode choice calibration for Downtown (observed shares of the 25 % file, the
   2,178 trips of other modes removed from it); then the HPC job file for several runs at once (user: both areas,
   several times, possibly simultaneously) and Downtown's optimizer settings.
+- Fix of 1b73d8e: its new `study_area` description "(e.g. lemon_grove, downtown_sd)" put a comma into the 3-column
+  model file, so the model stopped at startup ("line 2: 4 columns instead of 3"; `check_study_area.py` reads only
+  the first two columns and passed). Now "(e.g. lemon_grove or downtown_sd)" in the frozen file and Downtown's base
+  file; manifest rewritten. No run used the broken files (Downtown's first run was before the change).
+- `demand_25pct.csv` of Downtown: the 2,178 trips of other modes removed (user's decision 2026-12-17; BIKE 1,368,
+  TNC_SINGLE 290, TAXI 272, TNC_SHARED 130, EBIKE 73, KNR_PRM 21, SCH_BUS 16, ESCOOTER 5, PNR_PRM 2, WALK_MIX 1);
+  44,010 rows left, each byte-identical to its row of `demand.csv`. Observed shares (user's decision): car 0.2980
+  (13,116), FRT 0.0062 (271), walk only 0.6958 (30,623).
+- `mode_choice_calibrator.py` per study area (`--area`, required): the Lemon Grove constants moved into the table
+  `AREAS` with the same values; Downtown's entry (mean income, trips written and before the node draws, trace file in
+  `new_DT_data/`, observed shares, TRA's means as the file's means). The default base model file per area: Lemon
+  Grove the frozen file, Downtown `bo_base_config_downtown_sd_25pct.csv`; results in `calibration_<area>/`.
+  Downtown's mean income: 81,410.0485025276, the mean in `demand.csv`'s row order; in trip_id order it rounds to
+  81,410.04850252757, which misses TRA's `bt_c_gas` in the last digits (found by test (a)).
+- Tests: (a) both areas byte-identical (Lemon Grove at its calibrated means, Downtown at TRA's); (b) Downtown at
+  TRA's means (`mode_choice_calibration_output/test_current_downtown_sd/`): car 0.5115, FRT 0.0132, walk only 0.4753
+  (43,561 of 44,010 trips in the model's day; 7,276 without a car), objective 2.159, **59 s** per candidate (Lemon
+  Grove 30 s). Calibration started with 100 Sobol + 300 GP candidates, as Lemon Grove's second.
 
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
