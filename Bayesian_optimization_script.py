@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import logging
+import json
 
 # numpy/scipy's linear algebra crashes in the fleetpy env with MKL's default threading (exit code 127, no traceback;
 # docs/open_issues.md I-27), so MKL runs sequentially. Must be set before numpy is imported. The model runs started
@@ -20,6 +21,9 @@ import shutil
 _parser = argparse.ArgumentParser(description="Bayesian optimization of the MTSM design parameters.")
 _parser.add_argument("--config", help="base parameter file of the candidates, a copy of the model file "
                                       "(default: the frozen mtsm_constant_configurations.csv)")
+_parser.add_argument("--resume", action="store_true",
+                     help="continue the run in the results folder (e.g. after an HPC job was killed); a new run if "
+                          "the folder is empty")
 _args = _parser.parse_args()
 if _args.config:
     if not os.path.isfile(_args.config):
@@ -33,6 +37,7 @@ import pandas as pd
 import torch
 from ax.core.data import Data
 from ax.core.experiment import Experiment
+from ax.core.arm import Arm
 from ax.core.objective import MultiObjective, Objective
 from ax.core.optimization_config import (
     MultiObjectiveOptimizationConfig,
@@ -66,11 +71,21 @@ from mtsm_model import mtsm_global_parameters as gp
 BASE_CONFIG_FILE = config.CONSTANT_CONFIG_FILE
 STUDY_AREA = config.PARAMETERS[gp.G_STUDY_AREA]
 optimization_folder_path = mtsm.optimization_results_dir(STUDY_AREA)
-# An earlier run's results are never overwritten (user's decision 2026-11-26): the run stops if the folder has any file.
+# An earlier run's results are never overwritten (user's decision 2026-11-26): the run stops if the folder has any file,
+# unless --resume (since 2026-12-16) continues that run: its candidates are not run again (see "Resume" below).
+RESUME_FILES = ("run_settings.json", "per_call_results.csv")
+RESUMING = False
 if any(files for _, _, files in os.walk(optimization_folder_path)):
     _folder = os.path.basename(optimization_folder_path)
-    sys.exit(f"ERROR: {optimization_folder_path} already has the results of an earlier run. Move or rename it first, "
-             f"e.g. {_folder} -> {_folder}_{time.strftime('%Y-%m-%d')}; this run then writes a new {_folder}.")
+    if not _args.resume:
+        sys.exit(f"ERROR: {optimization_folder_path} already has the results of an earlier run. Move or rename it "
+                 f"first, e.g. {_folder} -> {_folder}_{time.strftime('%Y-%m-%d')}; this run then writes a new "
+                 f"{_folder}. Or continue that run with --resume.")
+    _missing = [f for f in RESUME_FILES if not os.path.isfile(os.path.join(optimization_folder_path, f))]
+    if _missing:
+        sys.exit(f"ERROR: --resume: {optimization_folder_path} has no {', '.join(_missing)} (a run from before "
+                 f"2026-12-16, which cannot be resumed, or not a results folder of this optimizer)")
+    RESUMING = True
 
 # ---- HPC: the run in the compute node's $TMPDIR, the results backed up to permanent storage (since 2026-12-16) ----
 # On the HPC the job script (.sub) copies the project into the node's $TMPDIR and runs this script there, so every path
@@ -85,10 +100,11 @@ if PERSIST_DIR:
         sys.exit(f"ERROR: MTSM_BO_PERSIST_DIR must be an absolute path, not {PERSIST_DIR}")
     if shutil.which("rsync") is None:
         sys.exit("ERROR: MTSM_BO_PERSIST_DIR is set, but rsync is not available")
-    # as for the results folder: an earlier run's results are never overwritten
-    if any(files for _, _, files in os.walk(PERSIST_DIR)):
+    # as for the results folder: an earlier run's results are never overwritten. When resuming it holds that run (the
+    # job script copies it into the results folder first)
+    if not RESUMING and any(files for _, _, files in os.walk(PERSIST_DIR)):
         sys.exit(f"ERROR: MTSM_BO_PERSIST_DIR {PERSIST_DIR} already has files (an earlier run?). Give an empty or new "
-                 f"folder.")
+                 f"folder, or to continue that run copy it into {optimization_folder_path} and use --resume.")
 indv_res_folder_path = os.path.join(optimization_folder_path, "indv_res")
 agg_sim_output_folder_path = os.path.join(optimization_folder_path, "per_itr_agg_sim_output")
 os.makedirs(optimization_folder_path, exist_ok=True)
@@ -99,8 +115,14 @@ RESULTS_CSV_PATH = os.path.join(optimization_folder_path, "per_call_results.csv"
 CANDIDATE_CONFIG_DIR = os.path.join(optimization_folder_path, "candidate_configs")
 os.makedirs(CANDIDATE_CONFIG_DIR, exist_ok=True)
 candidate_count = 0
-# the base file as it was at the start, next to the results (since 2026-11-26)
-shutil.copyfile(BASE_CONFIG_FILE, os.path.join(optimization_folder_path, "base_config.csv"))
+# the base file as it was at the start, next to the results (since 2026-11-26); a resumed run must have the same one
+if RESUMING:
+    with open(BASE_CONFIG_FILE, "rb") as _f1, open(os.path.join(optimization_folder_path, "base_config.csv"), "rb") as _f2:
+        if _f1.read() != _f2.read():
+            sys.exit(f"ERROR: --resume: {BASE_CONFIG_FILE} differs from the run's base_config.csv; resume with the "
+                     f"same base file")
+else:
+    shutil.copyfile(BASE_CONFIG_FILE, os.path.join(optimization_folder_path, "base_config.csv"))
 
 log_file_path = os.path.join(optimization_folder_path, "run_log.txt")
 
@@ -108,7 +130,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
     handlers=[
-        logging.FileHandler(log_file_path, mode="w"),
+        logging.FileHandler(log_file_path, mode="a" if RESUMING else "w"),  # continued when resuming
         logging.StreamHandler()  # keep console output too
     ]
 )
@@ -117,6 +139,10 @@ logger = logging.getLogger(__name__)
 logger.info(f"Base parameter file: {BASE_CONFIG_FILE} (copy: base_config.csv); study area: {STUDY_AREA}; "
             f"results: {optimization_folder_path}")
 logger.info(f"Results backed up to: {PERSIST_DIR}" if PERSIST_DIR else "Results not backed up (MTSM_BO_PERSIST_DIR not set)")
+if RESUMING:
+    logger.info(f"--resume: continuing the run in {optimization_folder_path}")
+elif _args.resume:
+    logger.info("--resume: no earlier run in the results folder; a new run")
 
 
 def sync_results_to_persistent_storage():
@@ -240,8 +266,30 @@ def append_per_call_row(param_values, objective_values, metric_values, iteration
         writer.writerow(row)
 
 
-# Initialize the CSV immediately at startup
-init_per_call_results_csv()
+def read_per_call_results():
+    """The candidates of the run so far (--resume), from per_call_results.csv, in the order they were run: per row the
+    seven values as float32 (the model ran with them: send_instruction gets them as a float32 tensor), the two
+    objectives, the metrics and the iteration type."""
+    with open(RESULTS_CSV_PATH, newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.reader(f))
+    if not rows or rows[0] != HEADERS:
+        sys.exit(f"ERROR: --resume: {RESULTS_CSV_PATH} does not have the columns of this optimizer")
+    n_p, n_o = len(PARAM_COLS), len(OBJECTIVE_COLS)
+    as_float = lambda v: float(v) if v != "" else float("nan")
+    return [{"f32": tuple(numpy.float32(float(v)) for v in row[:n_p]),
+             "objectives": [float(v) for v in row[n_p:n_p + n_o]],
+             "metrics": [as_float(v) for v in row[n_p + n_o:-1]],
+             "iteration_type": row[-1]} for row in rows[1:]]
+
+
+# Initialize the CSV immediately at startup (a resumed run keeps it and reads its rows)
+if RESUMING:
+    PREVIOUS_ROWS = read_per_call_results()
+    candidate_count = len(PREVIOUS_ROWS)  # config_call_NNNN.csv continues after the candidates run so far
+    logger.info(f"--resume: {len(PREVIOUS_ROWS)} candidates in per_call_results.csv")
+else:
+    PREVIOUS_ROWS = []
+    init_per_call_results_csv()
 sync_results_to_persistent_storage()  # HPC: fails at once if the backup folder cannot be written
 
 
@@ -420,6 +468,9 @@ n_samples = 170  # Initial sobol samples for training             # used 40 befo
 # -18000 since 2026-11-12 (was -15000): since I-28 the subsidy objective includes the FRT cost difference to the base
 # headway, so fleet 7 with headway 10 is near -15,200.
 ref_point = [-18000, 0]  # TODO: If -50000 is used then in 'metric_a': 'lower_is_better=False' to be used
+# the Sobol candidates' seed (since 2026-12-16; until then none, other points in every run): a resumed run makes the
+# same Sobol points again and takes the results of those already run from per_call_results.csv
+SOBOL_SEED = 42
 tkwargs = {
     "dtype": torch.double,
     "device": torch.device("cuda" if torch.cuda.is_available() else "cpu"),
@@ -458,6 +509,39 @@ search_space = SearchSpace(
                 param_peak_fare_factor, param_micro_fixed_factor, frt_headway], parameter_constraints=[constraint]
 
 )
+
+# ---- Resume (--resume, since 2026-12-16) ----
+# A resumed run builds the experiment of the run so far again without running the model: the Sobol points (seeded) and
+# the BO candidates (bo_candidates.csv, their exact values) are added as before, and their objectives come from
+# per_call_results.csv through objective_cache (matched on the float32 values the model ran with). Then the run goes on
+# with the next candidate. run_settings.json holds the settings that must not change (N_BATCH may: a run can be
+# extended or shortened). Only for BATCH_SIZE 1.
+RUN_SETTINGS_PATH = os.path.join(optimization_folder_path, "run_settings.json")
+# one line per BO iteration: the hypervolume of all candidates so far (until 2026-12-16 printed only)
+HV_CSV_PATH = os.path.join(optimization_folder_path, "hypervolume.csv")
+HV_HEADERS = ["iteration", "candidates_evaluated", "hypervolume", "finished"]
+# the candidate(s) of every BO iteration with their exact values, for --resume
+BO_CANDIDATES_CSV_PATH = os.path.join(optimization_folder_path, "bo_candidates.csv")
+run_settings = {"n_samples": n_samples, "batch_size": BATCH_SIZE, "sobol_seed": SOBOL_SEED, "ref_point": ref_point,
+                "search_space": str(search_space), "n_batch": N_BATCH}
+if RESUMING:
+    if BATCH_SIZE != 1:
+        sys.exit("ERROR: --resume works with BATCH_SIZE 1 only")
+    with open(RUN_SETTINGS_PATH) as f:
+        _saved = json.load(f)
+    _changed = [k for k in run_settings if k != "n_batch" and _saved.get(k) != run_settings[k]]
+    if _changed:
+        sys.exit(f"ERROR: --resume: the run was made with other settings: "
+                 + "; ".join(f"{k}: run {_saved.get(k)!r}, now {run_settings[k]!r}" for k in _changed))
+    if _saved.get("n_batch") != N_BATCH:
+        logger.info(f"--resume: N_BATCH {N_BATCH} (the run started with {_saved.get('n_batch')})")
+else:
+    with open(RUN_SETTINGS_PATH, "w") as f:
+        json.dump(run_settings, f, indent=1)
+for _path, _header in ((HV_CSV_PATH, HV_HEADERS), (BO_CANDIDATES_CSV_PATH, ["iteration"] + PARAM_COLS)):
+    if not os.path.isfile(_path):
+        with open(_path, "w", newline="") as f:
+            csv.writer(f).writerow(_header)
 
 # ----------------------------------------------------------------------------------------------------------------------
 # Initialize lists to collect results
@@ -608,9 +692,26 @@ training_start_time = time.time()
 experiment = build_experiment()
 
 
+def arm_key(parameters):
+    """objective_cache's key of a candidate (f1's input_tuple)"""
+    return tuple(parameters[p] for p in param_names)
+
+
+def arm_f32(parameters):
+    """a candidate's values as the model ran with them (float32), to find it in per_call_results.csv"""
+    return tuple(numpy.float32(parameters[p]) for p in param_names)
+
+
 def initialize_experiment(experiment):
-    sobol = Models.SOBOL(search_space=experiment.search_space)
-    experiment.new_batch_trial(sobol.gen(n_samples)).run()
+    sobol_run = Models.SOBOL(search_space=experiment.search_space, seed=SOBOL_SEED).gen(n_samples)  # seeded since 2026-12-16
+    if RESUMING:  # the Sobol candidates run so far: their results into objective_cache, so they are not run again
+        done = [r for r in PREVIOUS_ROWS if r["iteration_type"].startswith("training_itr_")]
+        for k, (arm, row) in enumerate(zip(sobol_run.arms, done), start=1):
+            if arm_f32(arm.parameters) != row["f32"]:
+                sys.exit(f"ERROR: --resume: Sobol candidate {k} is not the one in per_call_results.csv")
+            objective_cache[arm_key(arm.parameters)] = (row["objectives"], row["metrics"])
+        logger.info(f"--resume: {min(len(done), n_samples)} of {n_samples} Sobol candidates from per_call_results.csv")
+    experiment.new_batch_trial(sobol_run).run()
     return experiment.fetch_data()
 
 
@@ -623,7 +724,62 @@ print(f"\n{Fore.GREEN}Training duration is {training_duration:.2f} seconds")
 optimization_start_time = time.time()
 # Run optimization using qNEHVI acquisition function
 hv_list = []
-for i in range(1, N_BATCH + 1):
+
+
+def record_bo_iteration(i, arms, new):
+    """The hypervolume after BO iteration i (all candidates so far); for a new iteration also a line in hypervolume.csv
+    and its candidate(s) in bo_candidates.csv (since 2026-12-16), then the backup."""
+    exp_df = exp_to_df(experiment)
+    outcomes = torch.tensor(exp_df[["Total subsidy ($)", "Total mob. Logsum increase with micro"]].values, **tkwargs)
+    # Compute hypervolume
+    partitioning = DominatedPartitioning(ref_point=torch.tensor(ref_point, **tkwargs), Y=outcomes)
+    try:
+        hv = partitioning.compute_hypervolume().item()
+    except:
+        hv = 0
+        print("Failed to compute hypervolume")
+    hv_list.append(hv)
+    print(f"{Fore.MAGENTA}Iteration {i}, Hypervolume: {hv}{Style.RESET_ALL}")
+    logger.info(f"Iteration {i}, Hypervolume: {hv}" + ("" if new else " (resumed)"))
+    if new:
+        with open(HV_CSV_PATH, "a", newline="") as f:
+            csv.writer(f).writerow([i, len(exp_df), repr(hv), time.strftime("%Y-%m-%d %H:%M:%S")])
+        with open(BO_CANDIDATES_CSV_PATH, "a", newline="") as f:
+            for arm in arms:
+                csv.writer(f).writerow([i] + [repr(arm.parameters[p]) for p in param_names])
+        sync_results_to_persistent_storage()
+
+
+n_resumed = 0
+if RESUMING:
+    # the BO iterations of the run so far, in their order: the candidates of bo_candidates.csv, then any candidate run
+    # after the last line there (the job ended between its model run and that line), with its float32 values
+    _int_params = {p.name for p in search_space.parameters.values() if p.parameter_type == ParameterType.INT}
+    _cast = lambda p, v: int(v) if p in _int_params else float(v)
+    with open(BO_CANDIDATES_CSV_PATH, newline="") as f:
+        _recorded = [[_cast(p, v) for p, v in zip(param_names, row[1:])] for row in list(csv.reader(f))[1:]]
+    _resume_arms = [dict(zip(param_names, values)) for values in _recorded]
+    _recorded_f32 = {arm_f32(a) for a in _resume_arms}
+    _results = {row["f32"]: row for row in PREVIOUS_ROWS}
+    for row in PREVIOUS_ROWS:
+        if row["iteration_type"].startswith("optimization_itr_") and row["f32"] not in _recorded_f32:
+            _resume_arms.append({p: _cast(p, v) for p, v in zip(param_names, row["f32"])})
+    for k, parameters in enumerate(_resume_arms, start=1):
+        row = _results.get(arm_f32(parameters))
+        if row is None:
+            sys.exit(f"ERROR: --resume: BO iteration {k} of bo_candidates.csv has no result in per_call_results.csv")
+        objective_cache[arm_key(parameters)] = (row["objectives"], row["metrics"])
+        trial = experiment.new_batch_trial()
+        trial.add_arm(Arm(parameters=parameters))
+        trial.run()
+        data = Data.from_multiple_data([data, trial.fetch_data()])
+        record_bo_iteration(k, trial.arms, new=k > len(_recorded))
+        n_resumed = k
+    # the labels of the next model runs (optimization_itr_N) continue after those of the run so far
+    optimization_itr_counter = 1 + sum(1 for r in PREVIOUS_ROWS if r["iteration_type"].startswith("optimization_itr_"))
+    logger.info(f"--resume: {n_resumed} BO iterations from the run so far; continuing with iteration {n_resumed + 1}")
+
+for i in range(n_resumed + 1, N_BATCH + 1):
     if i == 0:
         print(f"\n\n{Fore.RED}Sobol Samples End Here{Style.RESET_ALL}")
         logger.info(f"Sobol Samples End Here")
@@ -645,24 +801,8 @@ for i in range(1, N_BATCH + 1):
     # Fetch data and update
     data = Data.from_multiple_data([data, trial.fetch_data()])
 
-    # Extract input data and objectives from the trial
-    exp_df = exp_to_df(experiment)
-    outcomes = torch.tensor(exp_df[["Total subsidy ($)", "Total mob. Logsum increase with micro"]].values, **tkwargs)
-
-    # Collect input parameters, objective values, and other metrics
-    inputs = generator_run.arms  # Input parameter sets
-    objectives = exp_df[["Total subsidy ($)", "Total mob. Logsum increase with micro"]].values
-    # ------------------------------------------------------------------------------------------------------------------
-    # Compute hypervolume
-    partitioning = DominatedPartitioning(ref_point=torch.tensor(ref_point, **tkwargs), Y=outcomes)
-    try:
-        hv = partitioning.compute_hypervolume().item()
-    except:
-        hv = 0
-        print("Failed to compute hypervolume")
-    hv_list.append(hv)
-    print(f"{Fore.MAGENTA}Iteration {i}, Hypervolume: {hv}{Style.RESET_ALL}")
-    logger.info(f"Iteration {i}, Hypervolume: {hv}")
+    # the hypervolume, hypervolume.csv and bo_candidates.csv
+    record_bo_iteration(i, generator_run.arms, new=True)
 
 optimization_end_time = time.time()
 optimization_duration = optimization_end_time - optimization_start_time

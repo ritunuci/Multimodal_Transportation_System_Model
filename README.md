@@ -105,6 +105,7 @@ and the increase in travelers' mobility logsum due to microtransit, both relativ
 
     python Bayesian_optimization_script.py                   base file: the frozen model file
     python Bayesian_optimization_script.py --config <file>   base file: <file>, a copy of the model file
+    python Bayesian_optimization_script.py --resume ...      continue the run in the results folder (new run if empty)
 
 For each candidate it writes a copy of the base file with the candidate's seven values
 (`candidate_configs/config_call_NNNN.csv`; every other parameter is the base file's), runs the model with
@@ -120,6 +121,11 @@ On an HPC the job script runs a copy of the project in the compute node's `$TMPD
 `MTSM_BO_PERSIST_DIR` set to an absolute folder on permanent storage, the optimizer copies its results folder there
 with `rsync` at the start, after every candidate and at the end (since 2026-12-16); it stops at once if that folder
 already has files or `rsync` is missing. Without the variable nothing is copied.
+`--resume` (since 2026-12-16) continues a run that was stopped, e.g. a killed HPC job: it adds the candidates run so
+far to the experiment again with their results from `per_call_results.csv` (no model run) and goes on with the next
+one. It needs the run's `run_settings.json` (Sobol count and seed, batch size, `ref_point`, search space; `N_BATCH`
+may change) and the same base file; the Sobol points are seeded for this. The hypervolume of each BO iteration goes
+to `hypervolume.csv` (until then printed only), the exact BO candidates to `bo_candidates.csv`.
 
 ### Transit path search
 

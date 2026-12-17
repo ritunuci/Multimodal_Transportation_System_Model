@@ -2227,6 +2227,25 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   packages; torch `2.9.0+cpu`). The first try with any MKL `libblas` build did not solve (the newest needs MKL 2026);
   pinned to build 35 as on the PC. Checked: conda solves it for linux-64, pip resolves the 103 pip packages to the
   locked versions. Steps, Gurobi and the test run: `env/README.md`, "On the HPC".
+- Worst case of the subsidy objective (2026-12-16, 25 % demand, `micro`): fleet 7, headway 10, transit fare $1, $0.50/mile,
+  start fare 0, peak factor 1, `micro2fixed_factor` 0: subsidy objective -13,587 (frozen design: -7,021), logsum
+  +12,181; microtransit revenue $1,045, 1,808 microtransit trips, rejection rate 50 %; 37.6 min (frozen design: 9 min
+  40 s; Gurobi repositioning with the rejections). Recommended `ref_point` [-15000, 0] (not yet changed). Candidates
+  take 10 to 38 min, so 560 may not fit into one 12-day job: hence resume.
+- Resume and the hypervolume file (2026-12-16, user's request). `--resume`: continues the run in the results folder (a
+  new run if it is empty; without the flag a folder with files still stops the run). The Sobol points are now seeded
+  (`SOBOL_SEED` 42; until then unseeded); the resumed run makes them again and takes the results of those run so far
+  from `per_call_results.csv` through `objective_cache` (matched on the float32 values: `send_instruction` turns a
+  candidate into a float32 tensor, so the model ran with and the file holds float32 values). The exact BO candidates
+  are written per iteration to `bo_candidates.csv` and added back as trials (a candidate run after the last line
+  there: from its float32 values). Labels (`training_itr_N`, `optimization_itr_N`) and `config_call_NNNN` continue;
+  the log is appended. `run_settings.json`: `n_samples`, batch size, seed, `ref_point`, search space must be the same
+  (`N_BATCH` may change); the base file must equal `base_config.csv`; `BATCH_SIZE` 1 only. `hypervolume.csv`: per BO
+  iteration the iteration, the candidates evaluated, the hypervolume and the time (until then printed only); synced
+  after every line. Tested with a copy of the script with a synthetic model (4 Sobol, 3-4 BO iterations): killed in
+  the Sobol stage, killed in the BO stage, killed between a candidate's row and its hypervolume line, extended
+  `N_BATCH`: every candidate run once, the resumed hypervolumes equal the earlier ones, the final files hold all
+  candidates; a changed `n_samples` and a folder without `--resume` stop the run. Not tested with the real model.
 
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
