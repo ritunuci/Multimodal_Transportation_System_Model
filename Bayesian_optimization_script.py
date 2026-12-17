@@ -60,39 +60,6 @@ import mtsm_paths as mtsm
 from mtsm_model import config
 from mtsm_model import mtsm_global_parameters as gp
 
-# ----------------------------------------------------------------------------------------------------------------------
-# from colorama import Fore, Style
-# import time
-# import csv
-# import os
-# import subprocess
-# import logging
-#
-# import numpy as np
-# import pandas as pd
-# import torch
-#
-# from ax.core import (
-#     ChoiceParameter,
-#     Data,
-#     Experiment,
-#     Objective,
-#     ParameterType,
-#     RangeParameter,
-#     SearchSpace,
-# )
-# from ax.core.optimization_config import OptimizationConfig
-# from ax.core.parameter_constraint import ParameterConstraint
-# from ax.metrics.noisy_function import GenericNoisyFunctionMetric
-# from ax.modelbridge.registry import Models
-# from ax.runners.synthetic import SyntheticRunner
-# from ax.service.utils.report_utils import exp_to_df
-#
-# from botorch.utils.multi_objective.box_decompositions.dominated import DominatedPartitioning
-# from botorch.utils.multi_objective.pareto import is_non_dominated
-# from matplotlib import pyplot as plt
-# from matplotlib.cm import ScalarMappable
-# ----------------------------------------------------------------------------------------------------------------------
 # the base parameter file and its study area (until 2026-11-26 always the frozen file's; until 2026-11-24 the Lemon
 # Grove constants LG_*). Results: mtsm_data/Bayesian_optimization_output/BO_results_<area>/ (until 2026-11-26
 # mtsm_data/<area>/optimization_output/LG_submission_results_R2, a fixed name).
