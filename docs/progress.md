@@ -2182,6 +2182,87 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   vs their `offp_` runs; the 25 % candidate vs `timing_25pct_after_2026-12-06`: **18:12 -> 6:38**, transit searches
   738 s -> 50 s (copies `output/nb_*_2026-12-07/`, `nbfalse_micro_10pct_2026-12-07/`).
 
+## Mode choice calibration (branch `modechoice-model-calibration`, 2026-12-14/15)
+
+- Branch `modechoice-model-calibration` made from `TRA_resubmission` at `a53c1e6` (2026-12-14, pushed).
+- `mode_choice_calibrator.py` (new, at the root): the beta draws of TRA_input_data_prep's `build_abm3_demand_files.py`
+  (commit `2d55aea`: `BETAS`, `INCOME_FLOOR`, the draws of `build_area`) as `draw_betas`; Lemon Grove's mean income
+  hard-coded (64,785.74778834293, the mean income per worker of the 42,698 trips of `demand.csv`). Check: replaying
+  the build's draws (seed 42; 43,225 trips before the node draws; trip_id order from the trace file) gives all 11 beta
+  columns of `demand.csv` bit for bit.
+- Observed mode shares hard-coded from `demand_25pct.csv`'s `trip_mode` (user's grouping): car = DRIVEALONE + SHARED2
+  + SHARED3 (7,465), FRT = WALK_LOC + WALK_PRM (35), walk only = WALK (3,032), other modes left out: car 0.7088, FRT
+  0.0033, walk only 0.2879 of 10,532. The full `demand.csv` gives 0.7057 / 0.0031 / 0.2913 of 42,126 (also KNR_PRM 6
+  and PNR_PRM 2 left out); kept the 25 % values (user: close enough; the same travelers as simulated).
+- `demand_25pct.csv`: the 142 trips of the other modes removed (TAXI 59, BIKE 58, TNC_SINGLE 18, EBIKE 6, SCH_BUS 1);
+  10,532 rows left, each byte-identical to its row of `demand.csv`. 52 rows of `demand_10pct.csv` are no longer in
+  the 25 % file (10 % file unchanged). The earlier 25 % sample runs (`docs/LG_demand_upscaling_test.md`) used the
+  10,674-row file.
+- User's decisions for the calibration: (1) each candidate runs `frt_only` at the base design (20 min, $2.50);
+  (2) calibrated: the means of `bt_t_0`, `bt_c_ivt`, `bt_t_wk`, `bt_f_wt`, `bt_f_ivt`, `bt_f_trfer`; not: `bt_c_0`
+  (stays 0; only `bt_t_0 - bt_c_0` matters), `bt_c_gas` (its 0.5 multiplier; `bt_t_fr = bt_c_gas`), `bt_m_wt`,
+  `bt_m_ivt` (no effect without microtransit); SDs and floors unchanged; (3) bounds `bt_t_0` 0-5, `bt_c_ivt`,
+  `bt_f_ivt`, `bt_f_wt` 0.05-0.3, `bt_t_wk` 0.05-0.5, `bt_f_trfer` 0.1-3 ("fine for now"); (4) simulated shares from
+  the evaluation file (`car_mode_share (%)`, `F_mode_share (%)`, `W_mode_share (%)`, column `FRT_and_micro`; the
+  realized choices); (5) objective sum |sim - obs| / obs; (6) the hard-coded shares; (7) 20 Sobol + 80 GP candidates
+  for now; the trace file stays untracked in `new_LG_data/` (a tracked order file was offered, not taken).
+- How a candidate runs: its betas drawn with the same random numbers (normal(mean, sd) = mean + sd x z), written into
+  a copy of `demand_25pct.csv` (`mtsm_data/lemon_grove/output/mode_choice_calibration_demand.csv`), run through
+  `demand_upscaling` / `sample_demand_file` (share 0.25: the counts x 4 exactly, shares unchanged) with a copy of the
+  model file; no change to the model's code or inputs. GP: Ax 0.4.3 `BOTORCH_MODULAR` with
+  `qLogNoisyExpectedImprovement`, noise inferred. `.gitignore`: `mtsm_data/mode_choice_calibration_output/`.
+- Tests: (a) at the current means the candidate's demand file is byte-identical to `demand_25pct.csv`; (b) one run at
+  the current means, 31 s: car 0.8463, FRT 0.0090, walk only 0.1447 (10,462 of 10,532 travelers in the model's day),
+  objective 2.414; (c) 3 Sobol + 3 GP candidates on provisional bounds (0.2x-5x the current means), 30 s each, best
+  0.180 (car 0.7133, FRT 0.0028, walk 0.2839) with `bt_c_ivt` at its bound 1.0 (about $120/h), which led to the
+  bounds in (3). Suggested afterwards: run the best means once on the full demand and compare with the full file's
+  shares.
+- First calibration (2026-12-15, 20 Sobol + 80 GP candidates, 48.5 min, 29-30 s each; results in
+  `mtsm_data/mode_choice_calibration_output/calibration_lemon_grove/`, not tracked): best Sobol 0.948, best GP **0.022**
+  (trial 93): `bt_t_0` 0.0, `bt_c_ivt` 0.135, `bt_t_wk` 0.165, `bt_f_wt` 0.190, `bt_f_ivt` 0.198, `bt_f_trfer` 0.1;
+  car 0.7105, FRT 0.00335, walk only 0.2862 (observed 0.7088 / 0.0033 / 0.2879). The 17 candidates under 0.1 all have
+  `bt_t_0` = 0 (its lower bound) and `bt_f_trfer` at 0.1 or 3.0 (either bound); `bt_t_wk` 0.151-0.176, `bt_f_wt`
+  0.175-0.195, `bt_c_ivt` 0.093-0.178, `bt_f_ivt` 0.149-0.300.
+- User's decisions for a second calibration (2026-12-15; the first one's results kept): allow a negative `bt_t_0`;
+  keep calibrating `bt_f_trfer`; the full-demand check held for now; 100 Sobol + 300 GP candidates. Done: `bt_t_0`
+  bounds -5 to 5 (my choice, the upper bound mirrored); the candidates' `bt_t_0` draws without the floor 0
+  (`CANDIDATE_FLOORS`; at the current means no draw is below 0, so test (a) still holds); `tools/check_study_area.py`
+  no longer stops on a negative `bt_c_0` or `bt_t_0` (the start cost of every path of its search; the searches need
+  link costs >= 0, which is still checked). Results in
+  `mtsm_data/mode_choice_calibration_output/calibration_lemon_grove_run2/`.
+- Second calibration (2026-12-15, 06:08-12:05, 400 candidates, about 29 s per run plus the GP fit): best Sobol
+  0.285, best GP **0.016** (trial 164, no better one in the last 236): `bt_t_0` -0.754, `bt_c_ivt` 0.141, `bt_t_wk`
+  0.249, `bt_f_wt` 0.281, `bt_f_ivt` 0.177, `bt_f_trfer` 0.1; car 0.7087, FRT 0.00325, walk only 0.2881 (observed
+  0.7088 / 0.0033 / 0.2879). 91 candidates under 0.1, 32 under 0.05, in two groups: 24 with `bt_t_0` -1.10 to -0.10,
+  `bt_t_wk` 0.18-0.29, `bt_f_wt` 0.27-0.29; 8 with `bt_t_0` 0.83-0.97, `bt_t_wk` at its lower bound 0.05, `bt_f_wt`
+  0.10-0.13 (best 0.026). Across both, `bt_c_ivt` 0.12-0.20; `bt_f_ivt` and `bt_f_trfer` span their bounds. Three
+  shares (two free) do not pin down six means: the constant trades off against walking and FRT waiting.
+- Sensitivity at run 2's best (2026-12-16, one mean at a time, the other five at trial 164; results in
+  `mtsm_data/mode_choice_calibration_output/sensitivity_run2_trial164/`, not tracked): trial 164 again gives the same
+  shares (objective 0.016). `bt_f_ivt` 0.05 / 0.10 / 0.15 / 0.177 / 0.20 / 0.25 / 0.30: FRT trips (of 10,462) 47 / 44 /
+  37 / 34 / 33 / 30 / 28, car 7,405-7,418, walk only 3,010-3,016; objective 0.363 / 0.276 / 0.072 / 0.016 / 0.045 /
+  0.132 / 0.191 (one FRT trip is about 0.03 of the objective). `bt_f_trfer` 0.1 to 3.0 (0.5 steps): no change at all
+  (shares identical to the last digit; `enable_num_transfer_penalty` is True), so no traveler's choice depends on it.
+- `demand_25pct.csv` revised (2026-12-16, user's decision: trial 164's means, `bt_f_trfer` 0.5 since it has no effect
+  there): its betas drawn again at `bt_t_0` -0.754, `bt_c_ivt` 0.141, `bt_t_wk` 0.249, `bt_f_wt` 0.281, `bt_f_ivt`
+  0.177, `bt_f_trfer` 0.5 (the other means, the SDs and the cost beta unchanged; `bt_t_0` without the floor, so it is
+  negative for every trip: -0.91 to -0.60), with the same random numbers; every other field unchanged. Its shares are
+  the sensitivity run with `bt_f_trfer` 0.5: car 7,414, FRT 34, walk only 3,014 of 10,462 (objective 0.016). The
+  calibrator's `SAMPLE_FILE_MEANS` holds these means; `--check-betas` compares at them (byte-identical). Not revised:
+  `demand.csv` and `demand_10pct.csv` (still the old means).
+- `demand.csv` and `demand_10pct.csv` revised the same way (2026-12-16, user's request): betas at `SAMPLE_FILE_MEANS`,
+  every other field unchanged; every row of the 10 % and 25 % files is identical to its row of the new `demand.csv`.
+  `tools/check_inputs.py --write lemon_grove`: only `demand.csv`'s entry changed. `tools/check_study_area.py`: 0 errors.
+  Every full run from now on uses the calibrated betas (the reference results are of the old ones).
+- Car availability in the calibration (checked 2026-12-16): 263 of the 10,462 travelers modelled have
+  `auto_available` False (model log); they get no car path (`iteration.py`) and transit with probability 1
+  (`choice.choice_probabilities`). In the last sensitivity run all 263 have mode T and probability [0, 1] in
+  `individual_results_frt_only_...` and `individual_results_non_micro_...`.
+- Check run on the revised `demand_25pct.csv` itself (2026-12-16; `frt_only` at the base design, `demand_upscaling`
+  0.25; model file, log and a copy of the evaluation file in
+  `mtsm_data/mode_choice_calibration_output/check_25pct_calibrated/`): car 0.70866, FRT 0.00325, walk only 0.28809
+  (7,414 / 34 / 3,014 of 10,462), objective 0.016, the same to the last digit as the sensitivity run with these means.
+
 ## Calibrated demand files from `modechoice-model-calibration` (2026-12-16)
 
 - The mode choice was calibrated on the branch `modechoice-model-calibration` (its `docs/progress.md`, section "Mode
@@ -2198,6 +2279,11 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   0.00325, walk only 0.28809 (observed 0.7088 / 0.0033 / 0.2879; 263 travelers without a car); the evaluation file is
   byte-identical to the calibration branch's check run. Every full run here now uses the calibrated betas; the
   reference results are of the old ones.
+- Merged (2026-12-17, user's request): `modechoice-model-calibration` into `TRA_resubmission`, which brings
+  `mode_choice_calibrator.py`, its README section and the section above, "Mode choice calibration". The files
+  brought over on 2026-12-16 were already equal on both branches. The calibrator is still Lemon Grove only (its
+  constants: observed shares, mean income, trips before the node draws, the trace file); to be made per area
+  for Downtown San Diego. The branch stays on origin as a record; no more work there.
 
 ## Optimizer on the HPC: results backed up from `$TMPDIR` (2026-12-16)
 

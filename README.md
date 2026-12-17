@@ -158,6 +158,26 @@ or if Numba is not installed; so turning the switch on cannot give results of an
 information about the path so far (as `ready_f` / `ready_m` do) also needs new label arrays and key bits in the
 compiled copy.
 
+### Mode choice calibration
+
+`python mode_choice_calibrator.py` calibrates the means of six betas of the travelers' mode choice (`bt_t_0`,
+`bt_c_ivt`, `bt_t_wk`, `bt_f_wt`, `bt_f_ivt`, `bt_f_trfer`) with a single-objective Bayesian optimization (Ax/BoTorch),
+so that the simulated mode shares match the observed ones (since 2026-12-15, Lemon Grove only):
+
+    python mode_choice_calibrator.py --check-betas         the betas at SAMPLE_FILE_MEANS = demand_25pct.csv's
+    python mode_choice_calibrator.py --evaluate-current    one model run at the current means
+    python mode_choice_calibrator.py [--sobol 20] [--trials 100] [--config <file>] [--out <folder>]
+
+For each candidate it draws the betas of `demand_25pct.csv`'s travelers again with the candidate's means and the same
+random numbers as TRA_input_data_prep's `build_abm3_demand_files.py` (so at `SAMPLE_FILE_MEANS`, the calibrated means
+since 2026-12-16, it gives the file's betas exactly), runs the model's `frt_only` scenario at the base design (`base_frt_headway`, `base_frt_fare`) on them,
+and reads the car, FRT and walk-only shares from the evaluation file. The objective is the sum of
+|simulated - observed| / observed over the three modes, against the shares of `demand_25pct.csv`'s `trip_mode` column
+(car 0.7088, FRT 0.0033, walk only 0.2879). A candidate takes about 30 s. Results go to
+`mtsm_data/mode_choice_calibration_output/calibration_lemon_grove/` (`evaluations.csv`, `best.json`, the model file
+and a log per candidate); the calibrator stops if that folder already has files. It reads the build's trace file in
+`new_LG_data/` (not tracked), so it runs only where that folder exists. Decisions and tests: `docs/progress.md`.
+
 ## Add your own study area
 
 Lemon Grove is the worked example: every file named below exists in `mtsm_data/lemon_grove/`, and copying it is the
@@ -254,6 +274,7 @@ outputs and the files of this model:
 | `run_examples_new_parking.py` | Entry script: `--config <file>` (optional), fixes the hash seed, reads the parameters, sets the random seeds, and calls `mtsm_model.model.run_model()` |
 | `mtsm_model/` | The model (see [Code map](#code-map)) |
 | `Bayesian_optimization_script.py` | Bayesian optimization of the design parameters: `--config <file>` (optional) is the candidates' base file and sets the study area; results in `mtsm_data/Bayesian_optimization_output/BO_results_<area>/` |
+| `mode_choice_calibrator.py` | Calibration of the mode choice betas' means against observed mode shares (Bayesian optimization; see [Mode choice calibration](#mode-choice-calibration)); results in `mtsm_data/mode_choice_calibration_output/` |
 | `mtsm_model/helpers/` | The helper modules the model calls (see [Code map](#code-map)) |
 | `mtsm_paths.py` | All folder locations (imported as `mtsm`); a study area's folders from `area_paths(area)` |
 | `mtsm_data/` | The model's data: frozen, checksummed inputs (`MANIFEST.csv`, one per study area) and the outputs of a run |
