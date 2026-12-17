@@ -28,6 +28,8 @@ mtsm_data/*/final_network/*
 mtsm_data/*/indiv_output/*
 # the optimizer's results, BO_results_<area>/ (until 2026-11-26 mtsm_data/<area>/optimization_output/, I-42)
 mtsm_data/Bayesian_optimization_output/
+# the mode choice calibration's results (mode_choice_calibrator.py, since 2026-12-15)
+mtsm_data/mode_choice_calibration_output/
 # initial_network/ holds only what the run writes since 2026-11-24 (its inputs moved to networks/)
 mtsm_data/*/initial_network/*
 !mtsm_data/*/*/.gitkeep
