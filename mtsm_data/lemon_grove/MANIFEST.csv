@@ -1,6 +1,6 @@
 path,size_bytes,sha256,role
 area_parameters.csv,2044,c8425061450cbfeef78e6a4ea9674b592c991c5ef472b1ec328a44687e8b8930,area parameter file (file 1)
-demand/demand.csv,10624847,56150a079bb20a4422a428cf84228987b2c7bc5f46b4f85ec882eee397af6f89,travel demand (file 2)
+demand/demand.csv,10615619,c8730fe84540d49b9c9c21e9267839123fa1d076fd8ac533182134e2837b87fe,travel demand (file 2)
 networks/super_network_micro_virstop_75_AM.csv,312086,dbb634e4533bff79c4831ac4c18ee11c778141f950ffb67c08243e31fa7d2edb,super-network with microtransit (file 3)
 networks/super_network_micro_virstop_75_EA.csv,312105,cb48594a0952d847bf808133db29998fb4672b893d015058d2a7af54fc9a2c6c,super-network with microtransit (file 3)
 networks/super_network_micro_virstop_75_EV.csv,312101,afd51c45cbd2abd8754e69338a149f518a49e2d1c15aae7568c13a7c078a31bd,super-network with microtransit (file 3)

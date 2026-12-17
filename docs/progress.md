@@ -2243,6 +2243,21 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
   37 / 34 / 33 / 30 / 28, car 7,405-7,418, walk only 3,010-3,016; objective 0.363 / 0.276 / 0.072 / 0.016 / 0.045 /
   0.132 / 0.191 (one FRT trip is about 0.03 of the objective). `bt_f_trfer` 0.1 to 3.0 (0.5 steps): no change at all
   (shares identical to the last digit; `enable_num_transfer_penalty` is True), so no traveler's choice depends on it.
+- `demand_25pct.csv` revised (2026-12-16, user's decision: trial 164's means, `bt_f_trfer` 0.5 since it has no effect
+  there): its betas drawn again at `bt_t_0` -0.754, `bt_c_ivt` 0.141, `bt_t_wk` 0.249, `bt_f_wt` 0.281, `bt_f_ivt`
+  0.177, `bt_f_trfer` 0.5 (the other means, the SDs and the cost beta unchanged; `bt_t_0` without the floor, so it is
+  negative for every trip: -0.91 to -0.60), with the same random numbers; every other field unchanged. Its shares are
+  the sensitivity run with `bt_f_trfer` 0.5: car 7,414, FRT 34, walk only 3,014 of 10,462 (objective 0.016). The
+  calibrator's `SAMPLE_FILE_MEANS` holds these means; `--check-betas` compares at them (byte-identical). Not revised:
+  `demand.csv` and `demand_10pct.csv` (still the old means).
+- `demand.csv` and `demand_10pct.csv` revised the same way (2026-12-16, user's request): betas at `SAMPLE_FILE_MEANS`,
+  every other field unchanged; every row of the 10 % and 25 % files is identical to its row of the new `demand.csv`.
+  `tools/check_inputs.py --write lemon_grove`: only `demand.csv`'s entry changed. `tools/check_study_area.py`: 0 errors.
+  Every full run from now on uses the calibrated betas (the reference results are of the old ones).
+- Car availability in the calibration (checked 2026-12-16): 263 of the 10,462 travelers modelled have
+  `auto_available` False (model log); they get no car path (`iteration.py`) and transit with probability 1
+  (`choice.choice_probabilities`). In the last sensitivity run all 263 have mode T and probability [0, 1] in
+  `individual_results_frt_only_...` and `individual_results_non_micro_...`.
 
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 

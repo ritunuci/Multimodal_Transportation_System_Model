@@ -3,7 +3,7 @@
 Calibrates the means of six betas so that MTSM's simulated mode shares match the observed ones
 (LEMON_GROVE_MODE_SHARES), with a single-objective Bayesian optimization (Ax / BoTorch, as the design optimizer).
 
-    python mode_choice_calibrator.py --check-betas         test (a): the betas at the current means = demand_25pct.csv's
+    python mode_choice_calibrator.py --check-betas         test (a): the betas at SAMPLE_FILE_MEANS = demand_25pct.csv's
     python mode_choice_calibrator.py --evaluate-current    test (b): one model run at the current means
     python mode_choice_calibrator.py [--sobol N] [--trials N] [--config FILE] [--out DIR]   the calibration
 
@@ -34,7 +34,8 @@ same random numbers for every candidate:
   - bt_t_fr = bt_c_gas.
 normal(mean, sd) is mean + sd * z, so every candidate gets the same z per trip and beta; only the means differ. The
 draws are made for all trips of demand.csv in trip_id order (the build's trace file), then the rows of
-demand_25pct.csv are taken. At the current means they equal the betas in demand_25pct.csv (test (a)).
+demand_25pct.csv are taken. At SAMPLE_FILE_MEANS they equal the betas in demand_25pct.csv (test (a)); until
+2026-12-16 those were the current means (BETAS).
 """
 import os
 
@@ -106,6 +107,12 @@ BOUNDS = {"bt_t_0": (-5.0, 5.0),
 # mean's draws to 0 (second calibration, 2026-12-15). At the current means no bt_t_0 draw is below 0, so test (a)
 # still holds
 CANDIDATE_FLOORS = {"bt_t_0": None}
+
+# the means of demand_25pct.csv's betas: since 2026-12-16 the second calibration's best (trial 164) with bt_f_trfer
+# 0.5 (user's decision 2026-12-16: it has no effect on the shares there; 0.5 as before), drawn as the candidates'
+# (CANDIDATE_FLOORS). Until then the current means (BETAS)
+SAMPLE_FILE_MEANS = {"bt_t_0": -0.7541360826507066, "bt_c_ivt": 0.1407016726770594, "bt_t_wk": 0.24874800167282618,
+                     "bt_f_wt": 0.2807871732489861, "bt_f_ivt": 0.17742059167784285, "bt_f_trfer": 0.5}
 
 # the demand file the candidates are drawn for (its rows, with the candidate's betas)
 SAMPLE_FILE = os.path.join(mtsm.MTSM_DIR, STUDY_AREA, "demand", "demand_25pct.csv")
@@ -304,11 +311,11 @@ class Evaluator:
 
 
 def check_betas():
-    """Test (a): at the current means the candidate's betas equal demand_25pct.csv byte for byte."""
-    text = SampleBetas().text()
+    """Test (a): at SAMPLE_FILE_MEANS the candidate's betas equal demand_25pct.csv byte for byte."""
+    text = SampleBetas().text(SAMPLE_FILE_MEANS)
     with open(SAMPLE_FILE, "rb") as f:
         same = f.read() == text.encode("utf-8")
-    print("betas at the current means vs %s: %s" % (SAMPLE_FILE, "IDENTICAL (byte for byte)" if same else "DIFFERENT"))
+    print("betas at SAMPLE_FILE_MEANS vs %s: %s" % (SAMPLE_FILE, "IDENTICAL (byte for byte)" if same else "DIFFERENT"))
     return same
 
 
@@ -344,7 +351,7 @@ def calibrate(evaluate, n_sobol, n_trials):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check-betas", action="store_true", help="test (a): the betas at the current means")
+    ap.add_argument("--check-betas", action="store_true", help="test (a): the betas at SAMPLE_FILE_MEANS")
     ap.add_argument("--evaluate-current", action="store_true", help="test (b): one run at the current means")
     ap.add_argument("--sobol", type=int, default=20, help="Sobol candidates before the GP (default 20)")
     ap.add_argument("--trials", type=int, default=100, help="candidates in all (default 100)")

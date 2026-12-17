@@ -151,13 +151,13 @@ compiled copy.
 `bt_c_ivt`, `bt_t_wk`, `bt_f_wt`, `bt_f_ivt`, `bt_f_trfer`) with a single-objective Bayesian optimization (Ax/BoTorch),
 so that the simulated mode shares match the observed ones (since 2026-12-15, Lemon Grove only):
 
-    python mode_choice_calibrator.py --check-betas         the betas at the current means = demand_25pct.csv's
+    python mode_choice_calibrator.py --check-betas         the betas at SAMPLE_FILE_MEANS = demand_25pct.csv's
     python mode_choice_calibrator.py --evaluate-current    one model run at the current means
     python mode_choice_calibrator.py [--sobol 20] [--trials 100] [--config <file>] [--out <folder>]
 
 For each candidate it draws the betas of `demand_25pct.csv`'s travelers again with the candidate's means and the same
-random numbers as TRA_input_data_prep's `build_abm3_demand_files.py` (so at the current means it gives the file's
-betas exactly), runs the model's `frt_only` scenario at the base design (`base_frt_headway`, `base_frt_fare`) on them,
+random numbers as TRA_input_data_prep's `build_abm3_demand_files.py` (so at `SAMPLE_FILE_MEANS`, the calibrated means
+since 2026-12-16, it gives the file's betas exactly), runs the model's `frt_only` scenario at the base design (`base_frt_headway`, `base_frt_fare`) on them,
 and reads the car, FRT and walk-only shares from the evaluation file. The objective is the sum of
 |simulated - observed| / observed over the three modes, against the shares of `demand_25pct.csv`'s `trip_mode` column
 (car 0.7088, FRT 0.0033, walk only 0.2879). A candidate takes about 30 s. Results go to

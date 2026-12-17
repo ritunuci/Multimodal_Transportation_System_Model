@@ -41,6 +41,8 @@ repository):
 - 2026-12-14 (branch `modechoice-model-calibration`): the 142 trips outside car, FRT and walk only were removed from
   `demand_25pct.csv` for the mode choice calibration (10,532 rows left; `docs/progress.md`). The table and the runs
   here are of the 10,674-row file.
+- 2026-12-16 (same branch): `demand_25pct.csv`'s betas redrawn at the calibrated means (trial 164 of the second mode
+  choice calibration, `docs/progress.md`); all other fields unchanged. The runs here used the old betas.
 - Shares against the full file (sample / full): periods EA 0.004 / 0.004, AM 0.240 / 0.240 (25 %: 0.242), MD
   0.406 / 0.409 (25 %: 0.415), PM 0.266 / 0.260 (25 %: 0.255), EV 0.084 / 0.087; trip modes, `auto_available` and
   trip purposes within about 0.5 percentage points.
