@@ -171,7 +171,7 @@ so that the simulated mode shares match the observed ones (since 2026-12-15; per
 
 For each candidate it draws the betas of the area's `demand_25pct.csv` travelers again with the candidate's means and
 the same random numbers as TRA_input_data_prep's `build_abm3_demand_files.py` (so at the area's `sample_file_means`
-it gives the file's betas exactly; Lemon Grove: the calibrated means since 2026-12-16), runs the model's `frt_only`
+it gives the file's betas exactly; the calibrated means: Lemon Grove since 2026-12-16, Downtown since 2026-12-18), runs the model's `frt_only`
 scenario at the base design (`base_frt_headway`, `base_frt_fare`) on them, and reads the car, FRT and walk-only
 shares from the evaluation file. The objective is the sum of |simulated - observed| / observed over the three modes,
 against the shares of `demand_25pct.csv`'s `trip_mode` column (Lemon Grove: car 0.7088, FRT 0.0033, walk only

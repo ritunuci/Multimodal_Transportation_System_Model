@@ -2411,6 +2411,45 @@ parallel (option 2 below), Sobol stage only; the BO stage keeps `BATCH_SIZE` 1.*
   (43,561 of 44,010 trips in the model's day; 7,276 without a car), objective 2.159, **59 s** per candidate (Lemon
   Grove 30 s). Calibration started with 100 Sobol + 300 GP candidates, as Lemon Grove's second.
 
+## Downtown's mode choice calibration and calibrated demand files (2026-12-17/18)
+
+- Calibration (`python mode_choice_calibrator.py --area downtown_sd --sobol 100 --trials 400`, 04:47-13:19; results
+  in `mtsm_data/mode_choice_calibration_output/calibration_downtown_sd/`, not tracked): best trial 390, objective
+  0.0080 (car 0.2996, FRT 0.0062, walk only 0.6942 against 0.2980 / 0.0062 / 0.6958); `bt_t_0` -1.750, `bt_c_ivt`
+  0.153, `bt_t_wk` 0.322, `bt_f_wt` 0.278, `bt_f_ivt` 0.300 (its upper bound), `bt_f_trfer` 1.748. One FRT trip of
+  the 25 % file is about 0.004 of the objective: the ten best (0.008-0.022) differ by 2-4 FRT trips, and 25
+  candidates are below 0.03, with `bt_t_0` -0.54 to -1.75, `bt_f_ivt` 0.20-0.30 and `bt_f_trfer` 0.1-3.0.
+- Sensitivity (2026-12-17/18, `sensitivity_downtown_sd/` and `check_downtown_sd_339_trfer05/`, not tracked; the
+  `micro` runs with Downtown's base model file as it is: fleet 7, headway 10, its fares; 25 % file with upscaling):
+  | candidate | `bt_t_wk` | micro trips | logsum increase | `tot_sub` micro ($) | rejection |
+  |---|---|---|---|---|---|
+  | 390 | 0.322 | 3,044 | 33,506 | -5,570 | 0.66 |
+  | 386 | 0.307 | 2,736 | 31,183 | -3,576 | 0.62 |
+  | 345 | 0.295 | 2,524 | 28,705 | -1,811 | 0.60 |
+  | 212 | 0.275 | 2,168 | 24,053 | 1,172 | 0.56 |
+  | 339 (`bt_f_trfer` 0.5) | 0.265 | 1,976 | 24,111 | 2,290 | 0.53 |
+  The base case is the same for all (car 0.299-0.301). The microtransit demand follows `bt_t_wk` (microtransit
+  replaces walking, 69 % of the trips); the base shares fix only the combination of `bt_t_wk` and `bt_t_0`.
+  `bt_f_trfer` 0.1-3.0 at trial 390's other means: at the base design no change to the last digit (as in Lemon
+  Grove: no chosen FRT path has a transfer); in `micro` microtransit + FRT users 44 / 4 / 0 at 0.1 / 0.5 / >= 1.0,
+  totals within 1 %. Trial 390 with `bt_f_ivt` of trial 339 (0.244) and `bt_f_trfer` 0.5: objective 0.129 (FRT
+  0.0070), so not taken. Trial 339 with `bt_f_trfer` 0.5: objective 0.0134, the same shares as with its 3.0.
+- User's decision (2026-12-18): **trial 390 with `bt_f_trfer` 0.5**: `bt_t_0` -1.7503085316135545, `bt_c_ivt`
+  0.15277831798783048, `bt_t_wk` 0.3222723743702649, `bt_f_wt` 0.2776187875763002, `bt_f_ivt` 0.3, `bt_f_trfer`
+  0.5. With microtransit (fleet 7, headway 10): 3,040 micro trips, logsum increase 33,041, rejection 0.67.
+- Downtown's `demand.csv`, `demand_25pct.csv`, `demand_10pct.csv` revised: the betas drawn again at these means with
+  the build's random numbers (the calibrator's draws, `bt_t_0` without its floor, so negative for every trip: -1.91
+  to -1.58 in the 25 % file); every other field unchanged (checked row by row); every row of the 10 % and 25 % files
+  identical to its row of the new `demand.csv`. Before writing, the same method at TRA's means gave all three files
+  byte for byte. The calibrator's `AREAS["downtown_sd"]["sample_file_means"]` holds the new means; test (a) both
+  areas byte-identical. `tools/check_inputs.py --write downtown_sd`: only `demand.csv`'s entry changed;
+  `check_study_area.py downtown_sd`: 0 errors.
+- Check run on the revised `demand_25pct.csv` itself (`frt_only` at the base design, upscaling 0.25;
+  `check_25pct_calibrated_downtown_sd/`, not tracked): car 0.2996028557654783, FRT 0.006198204816234705, walk only
+  0.694198939418287 (objective 0.0080), the same to the last digit as the sensitivity run; 7,276 without a car.
+- Next: Downtown's optimizer settings (fleet-size range: 53-67 % of the requests rejected at fleet 7 with the
+  calibrated means; the reference point) and the HPC job file for several runs at once.
+
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
 Done on 2026-12-07 (the section above); this note is kept as written.

@@ -108,7 +108,8 @@ fleet 7, `micro`, 25 % with `demand_upscaling`): 14:16 (Lemon Grove's 25 % run: 
 
 Observed shares (25 % file, Lemon Grove's grouping, the 2,178 trips of other modes left out): car 0.2980, FRT 0.0062,
 walk only 0.6958 (full file: 0.2964 / 0.0061 / 0.6975 of 176,000). The betas are TRA's uncalibrated ones, so the mode
-choice is to be calibrated for Downtown (next). With 7 vehicles, 43 % of the microtransit requests are rejected: the
+choice is to be calibrated for Downtown (next). Done 2026-12-18: the three demand files' betas drawn again at the
+calibrated means (docs/progress.md, "Downtown's mode choice calibration and calibrated demand files"). With 7 vehicles, 43 % of the microtransit requests are rejected: the
 optimizer's fleet-size range (2-7, set for Lemon Grove) is to be set for Downtown.
 
 ## Not moved (stay in `new_DT_data/downtown_sd/`)

@@ -140,8 +140,11 @@ AREAS = {
         # ESCOOTER 5, PNR_PRM 2, WALK_MIX 1) then removed from demand_25pct.csv (46,188 trips before). The full
         # demand.csv gives 0.2964 / 0.0061 / 0.6975 of 176,000
         "mode_shares": {"car": 0.2980, "frt": 0.0062, "walk_only": 0.6958},
-        # TRA's means (not calibrated yet)
-        "sample_file_means": dict(CURRENT_MEANS),
+        # since 2026-12-18 the calibration's trial 390 with bt_f_trfer 0.5 (user's decision 2026-12-18; trial 390:
+        # 1.7484155004673687; no effect on the shares at the base design). Until then TRA's means (BETAS)
+        "sample_file_means": {"bt_t_0": -1.7503085316135545, "bt_c_ivt": 0.15277831798783048,
+                              "bt_t_wk": 0.3222723743702649, "bt_f_wt": 0.2776187875763002,
+                              "bt_f_ivt": 0.3, "bt_f_trfer": 0.5},
     },
 }
 
