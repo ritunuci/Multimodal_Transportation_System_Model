@@ -2368,13 +2368,16 @@ parallel (option 2 below), Sobol stage only; the BO stage keeps `BATCH_SIZE` 1.*
      the frozen design (~3.5 min), with the same results if the input files are identical and FleetPy is
      deterministic: to be checked first (a run saving FleetPy's input per iteration). A change in MTSM's loop.
   2. **Chosen (held):** several candidates at once on the HPC (the job has 6 cores; a candidate uses about one). The
-     170 Sobol candidates are independent: up to ~6x faster for that stage. Each parallel model run needs its own
+     170 Sobol candidates (50 since 2026-12-17) are independent: up to ~6x faster for that stage. Each parallel model run needs its own
      copy of the project (the model and FleetPy write to fixed folders). BO stage: stays one candidate at a time
      (`BATCH_SIZE` 1; parallel BO would change how candidates are proposed, and `--resume` supports batch 1 only).
   3. FleetPy's own `n_cpu_per_sim` > 1: third-party behavior, may parallelize only part and may change results; would
      need testing.
+  4. (added 2026-12-19) FleetPy's C++ router (`NetworkBasicWithStoreCpp`): builds and gives identical travel costs,
+     12-65x faster per search; the gain for a whole run is not known yet ("Downtown's optimizer settings" below).
 - Run time to watch: candidates take 10 to 38 min, so 170 + 390 = 560 candidates take ~4 to ~15 days (job limit
-  12 days; `--resume` continues a killed job).
+  12 days; `--resume` continues a killed job). Since 2026-12-17 50 + 150 candidates; Downtown's candidates take 12
+  min to ~3 h (2026-12-19, "Downtown's optimizer settings" below).
 
 ## Downtown San Diego: the second study area (2026-12-17)
 
@@ -2449,6 +2452,76 @@ parallel (option 2 below), Sobol stage only; the BO stage keeps `BATCH_SIZE` 1.*
   0.694198939418287 (objective 0.0080), the same to the last digit as the sensitivity run; 7,276 without a car.
 - Next: Downtown's optimizer settings (fleet-size range: 53-67 % of the requests rejected at fleet 7 with the
   calibrated means; the reference point) and the HPC job file for several runs at once.
+
+## Downtown's optimizer settings: fleet range and reference point (2026-12-18/19; user's decisions pending)
+
+- Check (user's request 2026-12-18; `BO_analysis/settings_check_downtown_sd/`, not tracked: `run_settings_check.py`,
+  `results.csv`, the model file, log and evaluation file per case): Downtown's 25 % base model file
+  (`bo_base_config_downtown_sd_25pct.csv`, calibrated `demand_25pct.csv`, upscaling 0.25) with the case's values set
+  by name, as the optimizer's `write_candidate_config`; objectives as its `collect_output` (subsidy objective =
+  -(`tot_sub` micro - `tot_sub` base), base `tot_sub` 3,836.71 at headway 20 for every case). Base design: headway 10,
+  fare 3.615388, $5/mile, start fare 2.3811314, peak factor 2.3703918, micro2fixed 0. Worst subsidy: Lemon Grove's
+  worst design of 2026-12-16 (headway 10, fare $1, $0.50/mile, start fare 0, peak factor 1, micro2fixed 0). Worst
+  logsum: headway 30, fare $5, $5/mile, start fare $3, peak factor 4, micro2fixed 1, fleet 2. Requests = FleetPy's
+  microtransit requests after upscaling (`M_trips`), not trips served.
+  | case | fleet | requests | rejection | wait (s) | vehicle use | subsidy objective | logsum increase | run |
+  |---|---|---|---|---|---|---|---|---|
+  | base design | 7 | 3,040 | 0.67 | | | ~ +9,377 | 33,041 | |
+  | base design | 10 | 3,088 | 0.53 | 759 | 97 % | +4,597 | 35,160 | 32 min |
+  | base design | 15 | 3,384 | 0.36 | 735 | 94 % | -1,007 | 37,854 | 42 min |
+  | base design | 20 | 3,624 | 0.25 | 712 | 91 % | -7,907 | 41,164 | 54 min |
+  | base design | 30 | 4,128 | 0.11 | 645 | 81 % | -21,663 | 48,977 | 74 min |
+  | worst subsidy | 20 | 13,376 | 0.74 | 789 | 99 % | -31,292 | 60,110 | 124 min |
+  | worst subsidy | 30 | 13,736 | 0.62 | 785 | 99 % | -48,739 | 62,615 | 169 min |
+  | worst logsum | 2 | 2,516 | 0.90 | 792 | 98 % | +18,879 | 11,214 | 12 min |
+  (fleet 7: the sensitivity run of trial 390 with `bt_f_trfer` 0.5.) At the base design no levelling off up to fleet
+  30: each added vehicle gives ~540-780 logsum and costs ~$1,100-1,400 of subsidy (operating cost ~$1,750 per
+  vehicle and day). With the lowest fares demand rises to ~13,700 requests and even fleet 30 rejects 62 %.
+- Proposal (awaiting the user's decision):
+  - Fleet size 2-30. The upper bound is a choice, not a saturation point: Downtown has 4.4 times Lemon Grove's trips
+    (184,751 against ~41,800), so Lemon Grove's 7 x 4.4 ~ 31, the same vehicles per trip. Lower bound 2 kept: still
+    a positive logsum gain (+11,214 at the worst design).
+  - Reference point [-65,000, 0]: the worst subsidy objective in the range -48,739 (fleet 30) with about Lemon
+    Grove's margin (-18,000 against -13,587, ~1.3x). Logsum 0 holds (worst design +11,214).
+  - The optimizer has Lemon Grove's fleet 2-7 and [-18,000, 0] hard-coded: to be made per area after the decision.
+- Run time: candidates 12 min to ~3 h (large fleets with low fares, where BO is likely to search, are the slowest);
+  200 candidates one at a time ~10 days, near the HPC job limit. Nearly all of it is FleetPy (fleet 10: ~30 of 32
+  min; worst subsidy fleet 20: ~120 of 124 min), 7-8 iterations per case. FleetPy minutes per iteration (iteration 0
+  / later): fleet 10 7.5 / 3.5, fleet 20 10.8 / 5.8, fleet 30 13.0 / 7.2; worst subsidy fleet 20 30.1 / 14.8, fleet
+  30 37.3 / 18.1. The number of requests drives it (low fares: ~4x the requests, ~2.5x the time per iteration); the
+  fleet adds ~20-25 % from 20 to 30 at the same demand. Iteration 0 starts from a high microtransit demand (9,328
+  requests at the base design, 46,088 at the worst subsidy design). As in Lemon Grove the loop goes on after the
+  requests settle (fleet 10: iterations 2-6 the same 3,088 requests and 1,462 served): option 1 of "Later option:
+  faster optimizer runs" applies here too.
+- Parallel Sobol runs (option 2 of "Later option: faster optimizer runs", the user's choice of 2026-12-16, held):
+  for Downtown likely needed, not only if the run is too slow. With 50 Sobol + 150 BO candidates (since 2026-12-17)
+  it speeds up the 50 Sobol candidates only: at a rough ~1 h per candidate (fleets spread over 2-30, fares over
+  their range; not measured) ~50 h one at a time, ~9 h with 6 at once (the job's 6 cores), so ~1.7 days saved of
+  ~10. The 150 BO candidates (~6-9 days) stay one at a time (`BATCH_SIZE` 1), so the per-candidate speed-ups (option
+  1, the C++ router) matter more for the total. Each parallel model run needs its own copy of the project (fixed
+  output folders), as in option 2.
+- FleetPy's C++ router (user's question 2026-12-19; scratchpad only, nothing in the repo changed): not in use. Both
+  areas' FleetPy scenario files have `network_type` `NetworkBasicWithStore` (pure Python); the C++ version
+  (`NetworkBasicWithStoreCpp`, `src/routing/cpp_router/`) was never compiled (no `PyNetwork*.pyd`). A copy built with
+  Visual Studio 2015's compiler (on this PC) and the fleetpy env's Cython 3.0.11 (`python setup.py build_ext
+  --inplace`, warnings only). `PyNetwork.pyx` needs `np.float` -> `np.float64` (4 places; numpy 2.2 has no
+  `np.float`), else the 1-to-X and X-to-1 searches crash. Against the Python router on Downtown's network at 21600,
+  32400 and 55800 s:
+  | search | compared | differences | Python | C++ |
+  |---|---|---|---|---|
+  | 1-to-1 travel cost | 9,000 pairs | 0 | 7.2 s per 3,000 | 0.11 s |
+  | 1-to-X (900 s limit) | 150 origins x 200 targets | 0 | 0.37 s per 50 | 0.03 s |
+  | X-to-1 (900 s limit) | 150 x 200 | 0 | 0.35 s per 50 | 0.02 s |
+  | best route | 900 pairs | unreachable pairs only | 0.7 s per 300 | 0.02 s |
+  For unreachable pairs Python returns the route `[origin, destination]`, C++ an empty route. The unreachable nodes
+  are nodes without any edge: 70 of Downtown's 800 (724-793), 20 of Lemon Grove's 1,067 (1045-1064); the rest of
+  each network is strongly connected. No request of the current FleetPy run (2,092) starts or ends at one.
+  Not known yet: the share of FleetPy's time spent routing (rather than in the insertion heuristic and
+  repositioning). Proposed test (awaiting the user's go-ahead): the `np.float64` fix and the build in
+  `fleetpy/src/routing/cpp_router/`, rerun `fleet10_base_design` with `NetworkBasicWithStoreCpp` (a temporary copy
+  of the scenario file, the frozen inputs untouched), compare the evaluation file with the 32-minute run and the run
+  time. If identical and faster: also to be built on HPC3 (Linux, g++).
+- Decisions pending: the fleet range and the reference point; the C++ router test.
 
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
