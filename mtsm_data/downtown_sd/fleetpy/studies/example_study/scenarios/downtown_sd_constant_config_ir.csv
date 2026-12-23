@@ -2,7 +2,7 @@ Input_Parameter_Name,Parameter_Value
 ##1,FleetSimulation
 initial_state_scenario,
 sim_env,ImmediateDecisionsSimulation
-network_type,NetworkBasicWithStore
+network_type,NetworkBasicWithStoreCpp
 network_name,downtown_sd_example_network
 demand_name,downtown_sd_example_demand
 rq_file,

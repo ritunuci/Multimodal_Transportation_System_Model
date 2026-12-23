@@ -57,6 +57,8 @@ for vehicle repositioning).
 
 1. **Environment.** Create the locked conda environment as described in [`env/README.md`](env/README.md).
    Do not use `requirements.txt` or FleetPy's own install instructions; they do not match the verified environment.
+   Then build FleetPy's C++ router once in the clone (since 2026-12-23; needs a C++ compiler;
+   [`env/README.md`](env/README.md), "FleetPy's C++ router").
 2. **Check the inputs.** `python tools/check_inputs.py` must report that all frozen inputs match their manifests
    (`mtsm_data/MANIFEST.csv` and one per study area, e.g. `mtsm_data/lemon_grove/MANIFEST.csv`).
 3. **Set the parameters.** They are in two files, one row per parameter,

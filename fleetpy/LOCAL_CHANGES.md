@@ -23,6 +23,10 @@ data files restored from upstream on 2026-11-08 keep upstream's LF.
 edits to `run_examples.py`, one line in `README.md`, and old files added for MTSM that nothing reads (I-11). It
 holds no model parameter or input of MTSM.
 
+**Since 2026-12-23** MTSM uses FleetPy's C++ router (`network_type` `NetworkBasicWithStoreCpp` in the study areas'
+constant configs; `NetworkBasicWithStore`, the Python router, before). It has to be compiled on each machine
+(`env/README.md`, "FleetPy's C++ router"); the compiled files are git-ignored. The table below has all changes to `src/`.
+
 **Since 2026-11-23:** the old MTSM files are removed (I-11, closed); `data/` and `studies/` hold only upstream files
 (tracked), plus the git-ignored files that MTSM stages or writes during a run.
 
@@ -53,6 +57,8 @@ holds no model parameter or input of MTSM.
 | `src/simulation/Vehicles.py:44` | same as above | same |
 | `src/routing/NetworkBasic.py:250` | `.iteritems()` → `.items()` in `load_tt_file` (old line kept as a comment); 2026-11-24 | pandas 2 removed `Series.iteritems`; needed once a network has travel-time folders (`network_dynamics.csv`, MTSM's travel times per period) |
 | `src/fleetctrl/repositioning/AlonsoMoraRepositioning.py:157-176` | the four `m.addConstr(expr, GRB.EQUAL / LESS_EQUAL, rhs, name)` → `m.addConstr(expr == rhs, name=...)` / `<=` (old lines kept as comments); 2026-11-27, I-52 | gurobipy 12 (12.0.3 in the model's environment) no longer takes the `(lhs, sense, rhs, name)` form: `TypeError` when repositioning has an idle vehicle and rejected customers. Not changed: three such calls in `src/fleetctrl/pooling/batch/AlonsoMora/AlonsoMoraAssignment.py` (not used by MTSM's scenarios) |
+| `src/routing/cpp_router/PyNetwork.pyx:56, 58, 86, 88` | `dtype=np.float` → `dtype=np.float64`; 2026-12-23 | numpy (2.2 in the model's environment) has no `np.float`: the C++ router compiled, but stopped at its first many-to-one search. No value changes (`np.float` was the 64-bit float) |
+| `src/routing/cpp_router/Network.cpp:529, 537` | the start costs of the two-way search `0.00000001` and `0.0000001` → `0.0`; 2026-12-23 | they ended up in the result: every 1-to-1 travel time was 0.00000011 s too short, which changed a few assignments against the Python router. With 0 MTSM's reported results are those of the Python router (`docs/progress.md`, "FleetPy's C++ router") |
 | `run_examples.py` | `import csv` added (unused); `.astype(object)` added in `read_outputs_for_comparison` (line 157); examples b) to j) commented out, so only example a) runs | avoids a pandas dtype warning in `check_assertions`; only the first example was needed |
 
 The model's environment has pandas 2.2.3 (`env/`), so the four pandas changes are required (five since 2026-11-24).

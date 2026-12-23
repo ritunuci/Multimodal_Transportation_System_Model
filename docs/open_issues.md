@@ -77,6 +77,7 @@ Paths are relative to the codebase root.
 | I-53 | The `micro_only` scenario could not run: its network was missing and not per time period; travelers without a car stop it | Low | Closed (2026-12-05) | 2026-12-05 |
 | I-54 | FRT alone (without microtransit) could not be run as a scenario of its own; only as the base case of a `micro` run | Low | Closed (2026-12-05) | 2026-12-05 |
 | I-55 | The base column's `F_mode_share` counted FRT rides, the scenario column's FRT users | Low | Closed (2026-12-05) | 2026-12-05 |
+| I-56 | FleetPy's many-to-one route search adds up the edge offsets of vehicles that share a road node, so it can leave a reachable vehicle out | Medium | Open | 2026-12-22 |
 
 ---
 
@@ -529,6 +530,32 @@ Paths are relative to the codebase root.
   The cause was not traced.
 - **To do:** find how a mode switch is counted and why it falls in sample runs, e.g. by repeating the 25 % run
   with I-51's fixed draws, if that is done.
+
+### I-56: FleetPy's many-to-one route search adds up the edge offsets of vehicles that share a road node, so it can leave a reachable vehicle out
+- **Status:** Open. **Severity:** Medium (it can change which vehicle serves a request; the effect on the results is
+  not measured). **Found:** 2026-12-22 (reading the code for the C++ router test; opened at the user's request).
+- **What:** `return_travel_costs_Xto1` in `fleetpy/src/routing/NetworkBasic.py` (lines 449-459) gives the travel time
+  from many vehicle positions to one pickup stop. A vehicle on an edge is grouped under the node it is driving to, and
+  its time should be that node's time plus its own rest of the edge (`origin_overhead`). The loop over the vehicles of
+  one node adds each rest to the same variables (`cfv +=`, `tt +=`, `dis +=`) without resetting them, so a vehicle also
+  gets the rests of the vehicles before it in the list. Example: the node is 300 s from the stop and three vehicles
+  have 20, 30 and 10 s left to it; the function returns 320, 350 and 360 s instead of 320, 330 and 310 s. Vehicles
+  standing at a node add nothing, and vehicles at exactly the same position are one entry.
+- **Also in:** `return_travel_costs_1toX` (the same file, lines 509-518; targets instead of vehicles) and both functions
+  of the C++ router (`NetworkBasicCpp.py`). The code is upstream FleetPy's (commit `7019960`), not a local change;
+  whether a later FleetPy version has fixed it was not checked.
+- **Impact:** in MTSM's setting (`PoolingIRSOnly`, insertion heuristic) the times only select the vehicles to try for a
+  request: `searchVehicles.veh_search_for_immediate_request` keeps those that reach the stop within the latest pickup
+  time (`op_max_wait_time` 900 s). A vehicle whose time is too long can be left out although it could serve the
+  request, which can give a worse assignment or a rejection. A vehicle is never kept wrongly. The planned pickup
+  times, waits and vehicle miles are not affected directly: `VehiclePlan` computes them with
+  `return_travel_costs_1to1`, which adds each vehicle's own rest once. The error needs at least two vehicles on edges to
+  the same node at the time of a request, so it is likelier with larger fleets (Downtown) than with Lemon Grove's 2-7
+  vehicles; how often it happens was not counted.
+- **To do:** count in a run how often a vehicle is left out only because of the sum (e.g. Downtown, fleet 30). Fix:
+  separate variables per vehicle (`cfv + origin_overhead[0]`, ...) in the four loops, recorded in
+  `fleetpy/LOCAL_CHANGES.md`. It can change the results, so it is the user's decision, best before Downtown's optimizer
+  run; Lemon Grove's optimizer run 1 was made without the fix, so both areas should then be run with the same code.
 
 ## Closed
 

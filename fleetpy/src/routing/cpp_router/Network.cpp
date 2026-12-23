@@ -526,7 +526,7 @@ pair<double, double> Network::dijkstraBidirectional(int start_node_index, int en
     start_node.setPrev(start_node_index);
     start_node.setCostFw(pair<double, double>(0.0, 0.0));
     start_node.setVisitFw(dijkstra_number);
-    double current_fw_cost = 0.00000001;
+    double current_fw_cost = 0.0;    // MTSM 2026-12-23: was 0.00000001, which ended up in the travel times
     fw_pq.push(pair<double, int>(current_fw_cost, start_node_index));
 
     priority_queue<pair<double, int>> bw_pq = {};
@@ -534,7 +534,7 @@ pair<double, double> Network::dijkstraBidirectional(int start_node_index, int en
     end_node.setNext(end_node_index);
     end_node.setCostBw(pair<double, double>(0.0, 0.0));
     end_node.setVisitBw(dijkstra_number);
-    double current_bw_cost = 0.0000001;
+    double current_bw_cost = 0.0;    // MTSM 2026-12-23: was 0.0000001, as above
     bw_pq.push(pair<double, int>(current_bw_cost, end_node_index));
 
     int common_node = -1;

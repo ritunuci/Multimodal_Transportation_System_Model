@@ -41,7 +41,7 @@ eval_output_dir/
 # private simulation scripts (private copies of bugfix_or_run.py with modifications for specific scenarios)
 run_private*.py
 
-# system dependent C++ Router files (not used: the Lemon Grove run uses the Python network module)
+# system dependent C++ Router files (built on each machine: env/README.md, "FleetPy's C++ router")
 fleetpy/src/routing/cpp_router/*.pyd
 fleetpy/src/routing/cpp_router/build/*
 fleetpy/src/routing/cpp_router/PyNetwork.cpp

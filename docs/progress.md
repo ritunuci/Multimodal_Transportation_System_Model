@@ -2521,7 +2521,45 @@ parallel (option 2 below), Sobol stage only; the BO stage keeps `BATCH_SIZE` 1.*
   `fleetpy/src/routing/cpp_router/`, rerun `fleet10_base_design` with `NetworkBasicWithStoreCpp` (a temporary copy
   of the scenario file, the frozen inputs untouched), compare the evaluation file with the 32-minute run and the run
   time. If identical and faster: also to be built on HPC3 (Linux, g++).
-- Decisions pending: the fleet range and the reference point; the C++ router test.
+- Decisions pending: the fleet range and the reference point. (The C++ router test: done, next section.)
+
+## FleetPy's C++ router (2026-12-22/23)
+
+- User's request: test FleetPy's C++ router in full runs (the proposal of the section above), then adopt it. FleetPy's
+  `NetworkBasicWithStoreCpp` instead of `NetworkBasicWithStore` (Python) for all route searches.
+- Test (temporary copies of commit 55b6d43; the Python and C++ runs of both areas at the same time, seed 0; 25 % files
+  with upscaling): Lemon Grove's 25 % base file (fleet 7) and Downtown's `fleet10_base_design` (fleet 10).
+  | run | Python | C++, `np.float64` fix only | C++, both fixes | from the repository |
+  |---|---|---|---|---|
+  | Lemon Grove | 10:45 | 3:45 | 3:25 | 3:09 |
+  | Downtown | 33:14 | 9:15 | 8:38 | 8:29 |
+  Four runs at once in columns 2 and 3; two in column 4; one or two in the last. The Python rerun of Downtown gave the
+  evaluation file of 2026-12-18 byte for byte.
+- **Two fixes in `fleetpy/`** (`fleetpy/LOCAL_CHANGES.md`): (1) `PyNetwork.pyx`, `np.float` -> `np.float64` (4
+  places), without which the router stops at its first many-to-one search; (2) `Network.cpp`, the start costs of the
+  two-way search 0.00000001 and 0.0000001 -> 0.0. They ended up in every 1-to-1 travel time (0.00000011 s too
+  short). With fix (1) only, 7 (Lemon Grove) and 8 (Downtown) of the 73 evaluation rows differed from the Python
+  router's (Downtown: average wait 758.82 / 758.88 s, logsum increase 35,159.5 / 35,160.3; subsidy, shares, trips
+  and rejection rate the same).
+- **With both fixes:** every row of the evaluation file equals the Python router's except the convergence record
+  `cnvrg (iter, sm_sq_per_diff)` (last digits); FleetPy's vehicle file `2-0_op-stats.csv` is byte-identical; the
+  customer times in `1_user-stats.csv` differ by at most 7.3e-12 s in every iteration (the order of the additions).
+  So the runs are not byte-identical to the Python router's: a reference made from now on is one of the C++ router.
+- Adopted (user's decision 2026-12-23): both fixes; `network_type` `NetworkBasicWithStoreCpp` in both areas'
+  `<area>_constant_config_ir.csv` and `..._ir_repo.csv`; manifests rewritten (only these entries changed); build steps
+  in `env/README.md` ("FleetPy's C++ router"), a pointer in `README.md`. The compiled file is git-ignored: **every
+  clone has to build it once**, also the one on HPC3 (Linux, `g++`; not built or tested there yet).
+- Check from the repository: both areas give the files of the test with both fixes byte for byte (33 and 32 files;
+  `00_config.json` differs by its folder and config paths only).
+- Slowest design (`worst_subsidy_fleet30`, 169 min with Python): **63 min with C++** (2.7x; iteration 0 18 instead of 37
+  min, the later ones ~6 instead of ~18), again the same evaluation file except the convergence record's last digits
+  (temporary copy, both fixes).
+- Downtown's 200 candidates one at a time, from the ~10 days of the section above: roughly 2.5-4 days at 2.7-3.9x
+  (an estimate on this PC's times; HPC3 not measured).
+- Found while reading the code, in both routers: I-56 (`docs/open_issues.md`).
+- Next: Downtown's fleet range and reference point (section above; decision pending), I-56 before Downtown's optimizer
+  run (decision pending), the build on HPC3, the job file for both areas, parallel Sobol runs (user's reminder of
+  2026-12-22).
 
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 

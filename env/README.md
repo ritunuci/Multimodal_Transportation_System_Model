@@ -58,6 +58,33 @@ with the locked one; it leaves conda's setuptools as it is.
 It compares the running interpreter's environment with the lock files and lists every package that is missing or
 not in the lock (exit code 1 if anything differs).
 
+## FleetPy's C++ router (build once per machine)
+
+Since 2026-12-23 both study areas use FleetPy's C++ router (`network_type,NetworkBasicWithStoreCpp` in
+`mtsm_data/<area>/fleetpy/studies/example_study/scenarios/<area>_constant_config_ir*.csv`). It gives the results of
+the Python router and makes a run about 2.7-4 times faster (`docs/progress.md`, "FleetPy's C++ router"). Its compiled
+file is not in the repository, so build it once in every clone, and again after a change in
+`fleetpy/src/routing/cpp_router/` or to another Python or numpy version. With the environment active, from the
+repository root:
+
+    cd fleetpy/src/routing/cpp_router
+    python setup.py build_ext --inplace
+    cd ../../..
+    python -c "from src.routing.NetworkBasicWithStoreCpp import NetworkBasicWithStoreCpp; print('router ok')"
+
+(the last command runs in `fleetpy/`). Without the build, a run with microtransit stops at its first FleetPy run with
+`No module named 'src.routing.cpp_router.PyNetwork'`.
+
+- **Windows:** needs Microsoft's C++ compiler (Visual Studio or its Build Tools, "Desktop development with C++"); the
+  build finds it by itself. Here: Visual Studio 2015; it prints a few warnings and writes
+  `PyNetwork.cp310-win_amd64.pyd`.
+- **Linux / HPC3:** needs `g++` (check with `g++ --version`; if it is missing or old, load a `gcc` module, see
+  `module avail gcc`). Writes `PyNetwork.cpython-310-x86_64-linux-gnu.so`. **Not built or tested there yet.** Build it in
+  the clone the job file copies from (`SOURCE_DIR`); the copy to `$TMPDIR` takes the compiled file along.
+- **No compiler:** set `network_type` back to `NetworkBasicWithStore` (the Python router, no build needed) in the area's
+  constant configs. The results are the same up to rounding (below 1e-11 s in FleetPy's customer times), the run is
+  slower, and the startup check reports the changed inputs.
+
 ## On the HPC (Linux): `TRA_fare_paper.yml`
 
 `env/TRA_fare_paper.yml` (2026-12-16) is the same environment for Linux, named `TRA_fare_paper`, for running the
@@ -85,7 +112,9 @@ On a compute node (not the login node), from the repository root:
 must cover gurobipy 12) or an academic WLS license from gurobi.com (its `gurobi.lic` in the HPC home folder or
 `GRB_LICENSE_FILE`); check with `python -c "import gurobipy as g; g.Model()"`. The license never goes into the repository.
 
-**Test run** (about 10 min here):
+**FleetPy's C++ router**: build it once in the clone (section above), before the test run.
+
+**Test run** (about 10 min here with the Python router, about 4 min with the C++ router):
 
     export MKL_THREADING_LAYER=SEQUENTIAL
     python run_examples_new_parking.py --config mtsm_data/input_parameter/bo_base_config_lemon_grove_25pct.csv
