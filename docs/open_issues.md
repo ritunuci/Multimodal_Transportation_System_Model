@@ -77,7 +77,7 @@ Paths are relative to the codebase root.
 | I-53 | The `micro_only` scenario could not run: its network was missing and not per time period; travelers without a car stop it | Low | Closed (2026-12-05) | 2026-12-05 |
 | I-54 | FRT alone (without microtransit) could not be run as a scenario of its own; only as the base case of a `micro` run | Low | Closed (2026-12-05) | 2026-12-05 |
 | I-55 | The base column's `F_mode_share` counted FRT rides, the scenario column's FRT users | Low | Closed (2026-12-05) | 2026-12-05 |
-| I-56 | FleetPy's many-to-one route search adds up the edge offsets of vehicles that share a road node, so it can leave a reachable vehicle out | Medium | Open | 2026-12-22 |
+| I-56 | FleetPy's many-to-one route search adds up the edge offsets of vehicles that share a road node, so it can leave a reachable vehicle out | Medium | Closed (2026-12-23; not fixed) | 2026-12-22 |
 
 ---
 
@@ -531,9 +531,11 @@ Paths are relative to the codebase root.
 - **To do:** find how a mode switch is counted and why it falls in sample runs, e.g. by repeating the 25 % run
   with I-51's fixed draws, if that is done.
 
+## Closed
+
 ### I-56: FleetPy's many-to-one route search adds up the edge offsets of vehicles that share a road node, so it can leave a reachable vehicle out
-- **Status:** Open. **Severity:** Medium (it can change which vehicle serves a request; the effect on the results is
-  not measured). **Found:** 2026-12-22 (reading the code for the C++ router test; opened at the user's request).
+- **Status:** Closed (2026-12-23; not fixed, user's decision). **Severity:** Medium (it can change which vehicle
+  serves a request; no effect in the runs counted). **Found:** 2026-12-22 (reading the code for the C++ router test; opened at the user's request).
 - **What:** `return_travel_costs_Xto1` in `fleetpy/src/routing/NetworkBasic.py` (lines 449-459) gives the travel time
   from many vehicle positions to one pickup stop. A vehicle on an edge is grouped under the node it is driving to, and
   its time should be that node's time plus its own rest of the edge (`origin_overhead`). The loop over the vehicles of
@@ -551,13 +553,23 @@ Paths are relative to the codebase root.
   times, waits and vehicle miles are not affected directly: `VehiclePlan` computes them with
   `return_travel_costs_1to1`, which adds each vehicle's own rest once. The error needs at least two vehicles on edges to
   the same node at the time of a request, so it is likelier with larger fleets (Downtown) than with Lemon Grove's 2-7
-  vehicles; how often it happens was not counted.
-- **To do:** count in a run how often a vehicle is left out only because of the sum (e.g. Downtown, fleet 30). Fix:
+  vehicles; how often it happens: count below.
+- **To do (when opened):** count in a run how often a vehicle is left out only because of the sum (e.g. Downtown, fleet 30). Fix:
   separate variables per vehicle (`cfv + origin_overhead[0]`, ...) in the four loops, recorded in
   `fleetpy/LOCAL_CHANGES.md`. It can change the results, so it is the user's decision, best before Downtown's optimizer
   run; Lemon Grove's optimizer run 1 was made without the fix, so both areas should then be run with the same code.
-
-## Closed
+- **Counted 2026-12-23 (user's request; temporary copies, C++ router, 25 % files, seed 0):** in no request was a vehicle
+  left out because of the sum.
+  | run | searches (all iterations) | vehicle positions | with a too long time | wrongly left out |
+  |---|---|---|---|---|
+  | Lemon Grove, base design, fleet 7 | 5,492 | 38,040 | 251 (0.7 %) | 0 |
+  | Downtown, base design, fleet 30 | 42,048 | 1,236,321 | 38,689 (3.1 %) | 0 |
+  The same two runs with the fix (separate variables per vehicle) gave the same files byte for byte (all but the folder
+  paths in `00_config.json`). Why: almost every fastest route is shorter than the 900 s limit (longest at 6:00, 9:00 and
+  15:30: Lemon Grove 788-896 s, Downtown 1,092-1,165 s, 99.9th percentile 914-993 s), so the error matters only for a
+  vehicle at nearly 900 s. Not excluded for other designs, a larger area or a shorter `op_max_wait_time`.
+- **Resolution (2026-12-23, user, my recommendation):** closed without a fix; `fleetpy/` unchanged for it, no repeat of
+  Lemon Grove's optimizer run. To be looked at again if a study area is larger or `op_max_wait_time` is shortened.
 
 ### I-55: The base column's `F_mode_share` counted FRT rides, the scenario column's FRT users
 - **Status:** Closed (2026-12-05). **Severity:** Low (one value of the base column; result-changing). **Found:**
