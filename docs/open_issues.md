@@ -78,6 +78,7 @@ Paths are relative to the codebase root.
 | I-54 | FRT alone (without microtransit) could not be run as a scenario of its own; only as the base case of a `micro` run | Low | Closed (2026-12-05) | 2026-12-05 |
 | I-55 | The base column's `F_mode_share` counted FRT rides, the scenario column's FRT users | Low | Closed (2026-12-05) | 2026-12-05 |
 | I-56 | FleetPy's many-to-one route search adds up the edge offsets of vehicles that share a road node, so it can leave a reachable vehicle out | Medium | Closed (2026-12-23; not fixed) | 2026-12-22 |
+| I-57 | Microtransit requests that FleetPy rejected still count as trips, users and fare revenue | High | Decision needed | 2026-12-23 |
 
 ---
 
@@ -530,6 +531,38 @@ Paths are relative to the codebase root.
   The cause was not traced.
 - **To do:** find how a mode switch is counted and why it falls in sample runs, e.g. by repeating the 25 % run
   with I-51's fixed draws, if that is done.
+
+### I-57: Microtransit requests that FleetPy rejected still count as trips, users and fare revenue
+- **Status:** Decision needed. **Severity:** High (the subsidy objective, so the optimizer's results in both areas).
+  **Found:** 2026-12-23 (Downtown's fleet 20 worst-case runs; opened at the user's request).
+- **What:** a traveler who chooses transit with a microtransit leg pays its fare when the choice is made
+  (`mtsm_model/iteration.py`, `agent_op_cost_Micro` line 246, `num_M_trips` line 261), before FleetPy runs. FleetPy's
+  answer comes back only as averages (waiting times, detour ratio, rejection rate); which requests were rejected is not
+  passed to the travelers. `mtsm_model/results.py` (line 206) then sums the fares of all of them. A rejected traveler
+  thus keeps the microtransit trip, its fare, the logsum gain and, if switched, the saved car trip. Rejection acts only
+  through the generalized cost: `micro_rejection_penalty` ($3) x the rejection rate, the same for everyone.
+- **Evidence:** Downtown, fleet 20, headway 10, $0.50 flat fare, FRT fare $1 (25 % file, upscaling, seed 0): FleetPy
+  served 3,370 of 11,924 requests (`1_user-stats.csv`), `M_revenue` is $5,962.00 = 11,924 x $0.50; the served requests
+  alone would pay $1,685.
+- **Impact:** `M_revenue` is too high and `tot_sub` too low, most with small fleets and high fares. The operating cost is
+  FleetPy's, of the served requests only. Estimates for Downtown (`BO_analysis/settings_check_downtown_sd/`), revenue x
+  (1 - rejection rate), i.e. rejected requests at the average fare; the model not run again:
+  | design | rejection rate | subsidy objective now | served requests' fares only |
+  |---|---|---|---|
+  | base design, fleet 10 | 0.53 | +4,597 | ~ -7,100 |
+  | base design, fleet 20 | 0.25 | -7,907 | ~ -14,700 |
+  | base design, fleet 30 | 0.11 | -21,663 | ~ -25,100 |
+  | worst subsidy, fleet 30 | 0.62 | -48,739 | ~ -51,300 |
+  | worst logsum, fleet 2 | 0.90 | +18,879 | ~ -1,500 |
+  Lemon Grove: median rejection rate 0.48 (0.04 to 0.80) over the 166 candidates of the local copy of optimizer run 1
+  (`BO_analysis/BO_results_lemon_grove_run1/`), so its Pareto front can change. The logsum, mode shares, car miles and
+  `M_trips` also include the rejected; the size of that effect was not estimated.
+- **To decide (user):**
+  1. Is it intended that rejected requests pay? If not, recommended: revenue from served requests only. With
+     `demand_upscaling` FleetPy also serves synthetic requests: use either the sample's own requests or a rate over all
+     requests (per period, since the fares differ by period).
+  2. What a rejected traveler does (car, walk, FRT) and whether the logsum gain stays: a larger modelling choice.
+  3. Whether Lemon Grove's optimizer run is repeated. Best decided before Downtown's reference point and optimizer run.
 
 ## Closed
 

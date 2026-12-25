@@ -19,6 +19,11 @@
 # limit), that run is copied back in first and continued (--resume): submit the same file again to continue.
 # A NEW run needs a new or empty PERSIST_DIR (change the name below).
 # CPUs: one model run at a time, which uses about one core (FleetPy n_cpu_per_sim 1); 2 for the optimizer besides.
+# Sobol candidates in parallel (optional, since 2026-12-23): two jobs, so that the cores are not held during the BO
+# candidates, which always run one at a time. For 6 at once:
+#   sbatch --cpus-per-task=7 --export=ALL,SOBOL_WORKERS=6,SOBOL_ONLY=1 Bayesian_optimization_HPC.sub
+#   sbatch Bayesian_optimization_HPC.sub                  (after the first job has ended: continues with the BO candidates)
+# Never two jobs with the same PERSIST_DIR at the same time.
 # Memory: check the first job with `seff <jobid>` and adjust --mem.
 # This file has LF line endings (bash on the HPC does not run CRLF scripts); keep them.
 
@@ -29,6 +34,8 @@ PERSIST_DIR=/dfs6b/pub/rituns/TRA_fare_paper/BO_results_lemon_grove_run1
 ENV_PREFIX=/data/homezvol2/rituns/.conda/envs/TRA_fare_paper
 BASE_CONFIG=mtsm_data/input_parameter/bo_base_config_lemon_grove_25pct.csv
 PYTHON_SCRIPT=Bayesian_optimization_script.py
+SOBOL_WORKERS="${SOBOL_WORKERS:-1}"  # Sobol candidates at the same time
+SOBOL_ONLY="${SOBOL_ONLY:-0}"        # 1: end after the Sobol candidates
 
 : "${TMPDIR:?SLURM did not provide TMPDIR}"
 WORK_DIR="$TMPDIR/MTSM_project"
@@ -104,4 +111,9 @@ export MTSM_BO_PERSIST_DIR="$PERSIST_DIR"
 export MKL_THREADING_LAYER=SEQUENTIAL
 unset MTSM_CONFIG_FILE PYTHONPATH
 cd "$WORK_DIR"
-python -u "$PYTHON_SCRIPT" --resume --config "$BASE_CONFIG"
+SOBOL_ARGS=(--sobol-workers "$SOBOL_WORKERS")
+if [[ "$SOBOL_ONLY" == 1 ]]; then
+    SOBOL_ARGS+=(--sobol-only)
+fi
+echo "Optimizer options: ${SOBOL_ARGS[*]} (CPUs: ${SLURM_CPUS_PER_TASK:-?})"
+python -u "$PYTHON_SCRIPT" --resume --config "$BASE_CONFIG" "${SOBOL_ARGS[@]}"

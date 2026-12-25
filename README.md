@@ -108,6 +108,8 @@ and the increase in travelers' mobility logsum due to microtransit, both relativ
     python Bayesian_optimization_script.py                   base file: the frozen model file
     python Bayesian_optimization_script.py --config <file>   base file: <file>, a copy of the model file
     python Bayesian_optimization_script.py --resume ...      continue the run in the results folder (new run if empty)
+    python Bayesian_optimization_script.py --sobol-workers N   run N of the Sobol candidates at the same time
+    python Bayesian_optimization_script.py --sobol-only        stop after the Sobol candidates (then --resume)
 
 For each candidate it writes a copy of the base file with the candidate's seven values
 (`candidate_configs/config_call_NNNN.csv`; every other parameter is the base file's), runs the model with
@@ -128,8 +130,15 @@ far to the experiment again with their results from `per_call_results.csv` (no m
 one. It needs the run's `run_settings.json` (Sobol count and seed, batch size, `ref_point`, search space; `N_BATCH`
 may change) and the same base file; the Sobol points are seeded for this. The hypervolume of each BO iteration goes
 to `hypervolume.csv` (until then printed only), the exact BO candidates to `bo_candidates.csv`.
+`--sobol-workers N` (since 2026-12-23) runs the first, independent candidates (Sobol) N at a time; the BO candidates
+always run one after the other, since each depends on the results before it. Each worker is a copy of the project's code
+and the area's inputs in `mtsm_data/Bayesian_optimization_output/sobol_workers/`, made at the start and deleted at the end
+of the stage; the model's output goes to `sobol_logs/` in the results folder. The Sobol results are the same as without
+workers. A finished candidate is saved at once, so `--resume` works as before, with any N. If a candidate fails, those
+running are finished and saved, then the optimizer stops. Allow about one core per worker. Workers use the code as it was
+at the start of the stage.
 On UCI's HPC3: `sbatch Bayesian_optimization_HPC.sub` (paths, env `TRA_fare_paper` and the backup folder are set in
-the file; submitting it again continues a run whose job ended; LF line endings). Setting up the clone and the env:
+the file; submitting it again continues a run whose job ended; Sobol candidates in parallel: the two `sbatch` lines at its top; LF line endings). Setting up the clone and the env:
 `env/README.md`, "On the HPC".
 
 ### Transit path search

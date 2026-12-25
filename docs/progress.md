@@ -2352,6 +2352,8 @@ Plan, decisions and the details of each step: `docs/constant_config_plan.md`.
 
 ## Later option: faster optimizer runs (held, 2026-12-16)
 
+**Option 2 built on 2026-12-23 ("Parallel Sobol candidates" below)**; the rest of this section is kept as written.
+
 Nothing built yet. The user's choice, to be taken up if the HPC run takes too long: **run the Sobol candidates in
 parallel (option 2 below), Sobol stage only; the BO stage keeps `BATCH_SIZE` 1.**
 
@@ -2493,7 +2495,8 @@ parallel (option 2 below), Sobol stage only; the BO stage keeps `BATCH_SIZE` 1.*
   requests at the base design, 46,088 at the worst subsidy design). As in Lemon Grove the loop goes on after the
   requests settle (fleet 10: iterations 2-6 the same 3,088 requests and 1,462 served): option 1 of "Later option:
   faster optimizer runs" applies here too.
-- Parallel Sobol runs (option 2 of "Later option: faster optimizer runs", the user's choice of 2026-12-16, held):
+- Parallel Sobol runs (option 2 of "Later option: faster optimizer runs", the user's choice of 2026-12-16; built
+  2026-12-23, "Parallel Sobol candidates" below):
   for Downtown likely needed, not only if the run is too slow. With 50 Sobol + 150 BO candidates (since 2026-12-17)
   it speeds up the 50 Sobol candidates only: at a rough ~1 h per candidate (fleets spread over 2-30, fares over
   their range; not measured) ~50 h one at a time, ~9 h with 6 at once (the job's 6 cores), so ~1.7 days saved of
@@ -2557,9 +2560,9 @@ parallel (option 2 below), Sobol stage only; the BO stage keeps `BATCH_SIZE` 1.*
 - Downtown's 200 candidates one at a time, from the ~10 days of the section above: roughly 2.5-4 days at 2.7-3.9x
   (an estimate on this PC's times; HPC3 not measured).
 - Found while reading the code, in both routers: I-56 (`docs/open_issues.md`).
-- Next: Downtown's fleet range and reference point (section above; decision pending), I-56 before Downtown's optimizer
-  run (decision pending), the build on HPC3, the job file for both areas, parallel Sobol runs (user's reminder of
-  2026-12-22).
+- Next: Downtown's fleet range and reference point (section above; decision pending), I-56 (closed 2026-12-23,
+  not fixed), I-57 (decision needed), the build on HPC3, the job file for both areas (parallel Sobol runs: built
+  2026-12-23, below).
 
 ## Later option: compile the path search with Numba (held, 2026-11-10)
 
@@ -2584,6 +2587,57 @@ about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writ
 - Most worth it if the model is run many times, for example inside the Bayesian optimizer.
 
 ---
+
+## Downtown's worst case at fleet 20 (2026-12-23; user's decisions pending)
+
+- User's request: the worst case at fleet 20, run time and reference point. Temporary copies, C++ router, 25 % file,
+  seed 0; headway 10, peak factor 1. Beside Lemon Grove's worst design (a) other corners of the search space were run.
+  | run | fleet | micro fare | FRT fare | `micro2fixed` | subsidy objective | logsum increase | rejection | run |
+  |---|---|---|---|---|---|---|---|---|
+  | a | 20 | $0.50/mile | $1 | 0 | -31,292 | 60,110 | 0.74 | 44 min |
+  | b | 20 | $0.50 flat | $1 | 0 | -29,369 | 60,573 | 0.72 | 39 min |
+  | c | 20 | $0.50 flat | $5 | 0 | -32,444 | 44,846 | 0.72 | 45 min |
+  | d | 20 | $0.50 flat | $5 | 1 | -32,444 | 44,846 | 0.72 | 44 min |
+  | e | 20 | $0.50/mile | $5 | 0 | **-34,385** | 44,300 | 0.74 | 47 min |
+  | e30 | 30 | $0.50/mile | $5 | 0 | **-51,993** | 47,413 | 0.63 | 66 min |
+  a-d at the same time, then e and e30. a repeats 2026-12-19's 124-minute Python run: the same evaluation file except
+  `tt_gen_cost` (69,597.91 / 69,597.88) and the convergence record.
+- Downtown's worst design is e, not Lemon Grove's: the $5 FRT fare loses more FRT riders than it earns, and
+  Downtown's microtransit trips are short, so $0.50/mile earns less than $0.50 flat. The -48,739 of the section above
+  is therefore not the worst at fleet 30.
+- All values count the fares of rejected requests (I-57). With the served requests' fares only (estimate: revenue x (1 -
+  rejection rate)): e ~ -37,400, e30 ~ -54,700.
+- Proposed reference point (replaces [-65,000, 0]): **[-50,000, 0] for fleet 2-20, [-70,000, 0] for fleet 2-30**: 1.45x
+  and 1.35x of the worst value now, 1.34x and 1.28x with the served fares only (Lemon Grove ~1.3x). Logsum 0 kept.
+- Decisions pending: I-57, the maximum fleet (20 or 30), the reference point.
+
+## Parallel Sobol candidates (2026-12-23)
+
+- User's request: build option 2 of "Later option: faster optimizer runs". I-57 and Downtown's maximum fleet wait for the
+  user's decisions (user, 2026-12-23); the optimizer's fleet range and `ref_point` are unchanged (Lemon Grove's).
+- `Bayesian_optimization_script.py`: `--sobol-workers N` (default 1: as before) runs N Sobol candidates at the same time,
+  each worker in its own copy of the code and the area's inputs
+  (`mtsm_data/Bayesian_optimization_output/sobol_workers/w1`, ...; deleted at the end of the stage; only a folder with
+  the optimizer's marker file is ever deleted). A finished candidate is written and backed up at once, the rows are put
+  in the Sobol order at the end of the stage. If one fails, those running are finished and kept, then the optimizer
+  stops. `--sobol-only` ends after the Sobol candidates. BO candidates: unchanged, one at a time.
+- `--resume` finds the Sobol candidates by their label (`training_itr_N`), no longer by the row's position, so it works
+  with gaps and with another number of workers. Runs made before can be resumed as before.
+- `Bayesian_optimization_HPC.sub`: `SOBOL_WORKERS` and `SOBOL_ONLY` (defaults 1 and 0, as before). Two jobs for 6 at
+  once, so that 7 cores are not held during the BO stage: the lines at the top of the file.
+- Tests (temporary copies):
+  - Real model, Lemon Grove, 4 Sobol + 1 BO candidate, 10 % file: the script of `09b7f61` one at a time against
+    `--sobol-workers 4`: the four Sobol rows, individual results, evaluation files and model files are byte-identical;
+    500 s against 164 s (3 to 4 other model runs at the same time). The BO candidate differs, as between any two runs (BO is
+    not seeded).
+  - Real model, Downtown, 2 workers, `--sobol-only`: ran to the end (values not compared with a run without workers).
+  - A stand-in model (8 candidates): no workers, 4 workers, a killed run continued with 2 workers, a failed candidate
+    continued without workers: always the same Sobol rows as the old script. An error while writing ends the model runs; a
+    folder that is not the optimizer's is not deleted.
+  - Memory per model run up to 0.52 GB (Lemon Grove) and 0.64 GB (Downtown), 10 % files; the 25 % files need more
+    (not measured): check the first HPC job with `seff`.
+- Not tested: HPC3 (Linux, `rsync` backup with workers, several Gurobi sessions at once with that license). First a
+  short job there. On Windows the project's path must be short enough (the script checks it; `D:\Ritun\MTSM_project` is).
 
 ## Continuing work in a fresh clone
 
