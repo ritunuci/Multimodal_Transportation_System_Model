@@ -6,9 +6,6 @@ import subprocess
 import sys
 import logging
 import json
-import concurrent.futures
-import queue
-import threading
 
 # numpy/scipy's linear algebra crashes in the fleetpy env with MKL's default threading (exit code 127, no traceback;
 # docs/open_issues.md I-27), so MKL runs sequentially. Must be set before numpy is imported. The model runs started
@@ -27,14 +24,7 @@ _parser.add_argument("--config", help="base parameter file of the candidates, a 
 _parser.add_argument("--resume", action="store_true",
                      help="continue the run in the results folder (e.g. after an HPC job was killed); a new run if "
                           "the folder is empty")
-_parser.add_argument("--sobol-workers", type=int, default=1, metavar="N",
-                     help="run N Sobol candidates at the same time, each in its own copy of the project (default 1: one "
-                          "after the other, as the BO candidates always are)")
-_parser.add_argument("--sobol-only", action="store_true",
-                     help="stop after the Sobol candidates; continue with the BO candidates later with --resume")
 _args = _parser.parse_args()
-if _args.sobol_workers < 1:
-    sys.exit("ERROR: --sobol-workers must be 1 or more")
 if _args.config:
     if not os.path.isfile(_args.config):
         sys.exit(f"ERROR: --config: no such file: {_args.config}")
@@ -330,9 +320,8 @@ def evaluation_value(evaluation, column, metric):
     return float(text)
 
 
-def model_output_files(values, root=mtsm.CODE_ROOT):
+def model_output_files(values):
     """the two model output files collect_output() reads for this candidate: (evaluation csv, individual results csv).
-    root: the copy of the project the model runs in (a Sobol worker's; since 2026-12-23), by default this one.
     The names come from mtsm_paths, as in the model (since 2026-11-25, I-40; until then written here, with
     zonal_partition_False and scen_10, and with op_hr_15 and virstop_75 fixed). The candidate's copy of the model file
     has the base file's operating periods and the area file's virtual-stop share, one value each."""
@@ -344,16 +333,7 @@ def model_output_files(values, root=mtsm.CODE_ROOT):
     output_csv_path = mtsm.evaluation_file(STUDY_AREA)
     indv_res_csv_path = mtsm.individual_results_file(STUDY_AREA, "micro", int(d), operating_hours, int(f),
                                                      config.VIRTUAL_STOP_SCENARIOS[0])
-    if root != mtsm.CODE_ROOT:
-        output_csv_path, indv_res_csv_path = (os.path.join(root, os.path.relpath(path, mtsm.CODE_ROOT))
-                                              for path in (output_csv_path, indv_res_csv_path))
     return output_csv_path, indv_res_csv_path
-
-
-def model_command(config_file, root=mtsm.CODE_ROOT):
-    # the model runs with the optimizer's own interpreter (the fleetpy env, the only one with ax/torch/gurobipy);
-    # was "C:/Users/Autonomicity/.conda/envs/fleetpy/python"
-    return [sys.executable, os.path.join(root, "run_examples_new_parking.py"), "--config", config_file]
 
 
 def run_script(values, config_file):
@@ -364,16 +344,14 @@ def run_script(values, config_file):
     for path in output_files:
         if os.path.exists(path):
             os.remove(path)
-    result = subprocess.run(model_command(config_file), cwd=mtsm.CODE_ROOT)
+    # the model runs with the optimizer's own interpreter (the fleetpy env, the only one with ax/torch/gurobipy);
+    # was "C:/Users/Autonomicity/.conda/envs/fleetpy/python"
+    result = subprocess.run([sys.executable, os.path.join(mtsm.CODE_ROOT, "run_examples_new_parking.py"),
+                             "--config", config_file], cwd=mtsm.CODE_ROOT)
     time.sleep(1)
-    check_model_run(values, result.returncode, output_files, "the model's output above")
-
-
-def check_model_run(values, returncode, output_files, see):
-    """RuntimeError if the model run failed or its evaluation file is missing or incomplete; see: where its output is"""
     problem = None
-    if returncode != 0:
-        problem = f"the model run failed (exit code {returncode})"
+    if result.returncode != 0:
+        problem = f"the model run failed (exit code {result.returncode})"
     elif not all(os.path.isfile(path) for path in output_files):
         problem = "the model run did not write " + ", ".join(p for p in output_files if not os.path.isfile(p))
     else:
@@ -385,20 +363,17 @@ def check_model_run(values, returncode, output_files, see):
         except (RuntimeError, ValueError) as error:
             problem = f"the evaluation file is incomplete ({error}): {output_files[0]}"
     if problem:
-        raise RuntimeError(f"{problem}, for candidate {list(values)}. See {see}. "
+        raise RuntimeError(f"{problem}, for candidate {list(values)}. See the model's output above. "
                            f"Results of the earlier candidates: {RESULTS_CSV_PATH}")
 
 
-def write_candidate_config(values, number=None):
+def write_candidate_config(values):
     """Write the candidate's parameter file and return its path: a copy of the base parameter file (--config, else the
     frozen mtsm_constant_configurations.csv; until 2026-11-26 always the frozen file, I-42) with the candidate's
     values, set by parameter name, in CANDIDATE_CONFIG_DIR. Neither file is changed (until 2026-11-10 the values went
-    into input_parameter.csv by column position, docs/open_issues.md I-02 and I-15). number: that of the file
-    (config_call_NNNN.csv) for a Sobol worker, by default the next one."""
+    into input_parameter.csv by column position, docs/open_issues.md I-02 and I-15)."""
     global candidate_count
-    if number is None:
-        candidate_count += 1
-        number = candidate_count
+    candidate_count += 1
     a, b, c, d, e, h, f = values
     candidate_values = {
         gp.G_TRANSIT_FARE: float(a),  # transit fare ($)
@@ -417,15 +392,15 @@ def write_candidate_config(values, number=None):
     if candidate_values:
         raise RuntimeError(f"not in {BASE_CONFIG_FILE}: {sorted(candidate_values)}")
 
-    config_file = os.path.join(CANDIDATE_CONFIG_DIR, f"config_call_{number:04d}.csv")
+    config_file = os.path.join(CANDIDATE_CONFIG_DIR, f"config_call_{candidate_count:04d}.csv")
     with open(config_file, mode='w', newline='') as csvfile:
         writer = csv.writer(csvfile, lineterminator="\r\n")
         writer.writerows(rows)
     return config_file
 
 
-def collect_output(iteration_type: str, values, root=mtsm.CODE_ROOT):
-    output_csv_path, indv_res_csv_path = model_output_files(values, root)
+def collect_output(iteration_type: str, values):
+    output_csv_path, indv_res_csv_path = model_output_files(values)
 
     output_csv_df = pd.read_csv(output_csv_path)
     output_csv_df.to_csv(os.path.join(agg_sim_output_folder_path, f"agg_sim_output_{iteration_type}.csv"), index=False)
@@ -599,12 +574,7 @@ def evaluate_objectives(x_sorted, iteration_type):
     logger.info(f"Send_instruction is being called for input {input_data}")
     _last_output, _last_other_metrics = send_instruction(input_data, iteration_type)
     end_time = time.time()
-    append_call_timing(end_time - start_time)
-
-    return _last_output, _last_other_metrics
-
-
-def append_call_timing(duration):
+    duration = end_time - start_time
     log_path = os.path.join(optimization_folder_path, "indiv_call_timings_eval.csv")
     file_exists = os.path.isfile(log_path)
     with open(log_path, "a", newline="") as f:
@@ -612,6 +582,8 @@ def append_call_timing(duration):
         if not file_exists:
             writer.writerow(["evaluation_time_(sec)"])
         writer.writerow([duration])
+
+    return _last_output, _last_other_metrics
 
 
 param_names = ["Transit Fare ($)", "Micro distance based fare ($/mile)", "Micro start fare ($)", "Fleet size",
@@ -624,11 +596,9 @@ def f1(x) -> float:
     global sobol_counter_f1
     global iteration_type
     global optimization_itr_counter
-    global candidate_count
     if input_tuple not in objective_cache:
         if sobol_counter_f1 <= num_sobol_samples:
             iteration_type = f"training_itr_{sobol_counter_f1}"
-            candidate_count = sobol_counter_f1 - 1  # config_call_NNNN.csv: Sobol candidate N, also after a resume with gaps
             print(f"{Fore.GREEN}f1 evaluating for sobol input: {input_tuple}{Style.RESET_ALL}")
             logger.info(f"f1 evaluating for sobol input: {input_tuple}")
         else:
@@ -734,212 +704,17 @@ def arm_f32(parameters):
     return tuple(numpy.float32(parameters[p]) for p in param_names)
 
 
-# ---- Sobol candidates in parallel (--sobol-workers N, since 2026-12-23) ----
-# The Sobol candidates do not depend on each other, so N of them can run at the same time (one model run uses about one
-# core). The model and FleetPy write to fixed folders inside the project, so each worker runs in its own copy of it
-# (SOBOL_WORKERS_DIR/w1, w2, ...; removed at the end of the stage). Every finished candidate is written to the results
-# folder at once (and backed up), so a run that is stopped can be continued with --resume, with any number of workers.
-# The results go into objective_cache, from which f1 and f2 take them: the experiment is built as without workers.
-# The BO candidates always run one after the other in this project (BATCH_SIZE 1).
-SOBOL_WORKERS_DIR = os.path.join(mtsm.OPTIMIZATION_OUTPUT_DIR, "sobol_workers")
-SOBOL_WORKERS_MARKER = "made_by_the_optimizer.txt"  # only a folder with this file is ever deleted
-SOBOL_LOG_DIR = os.path.join(optimization_folder_path, "sobol_logs")  # the model's output per candidate
-
-
-def remove_sobol_workers():
-    if not os.path.exists(SOBOL_WORKERS_DIR):
-        return
-    if not os.path.isfile(os.path.join(SOBOL_WORKERS_DIR, SOBOL_WORKERS_MARKER)):
-        sys.exit(f"ERROR: {SOBOL_WORKERS_DIR} was not made by the optimizer (no {SOBOL_WORKERS_MARKER}); move it first")
-    for name in os.listdir(SOBOL_WORKERS_DIR):  # the marker last, so that a deletion that fails can be repeated
-        if name != SOBOL_WORKERS_MARKER:
-            try:
-                shutil.rmtree(os.path.join(SOBOL_WORKERS_DIR, name))
-            except OSError as error:
-                sys.exit(f"ERROR: cannot delete the Sobol worker's folder ({error}). Is a model run of a stopped "
-                         f"optimizer still going there? End it first, then use --resume.")
-    shutil.rmtree(SOBOL_WORKERS_DIR)
-
-
-def make_sobol_workers(n):
-    """n copies of what a model run needs: the code, FleetPy, the shared inputs and the study area's folder, without the
-    files earlier runs wrote. Returns their folders."""
-    area = mtsm.area_paths(STUDY_AREA)
-    if os.name == "nt":  # Windows' limit for a path; the longest one a model run writes
-        longest = os.path.join(SOBOL_WORKERS_DIR, f"w{n}", os.path.relpath(
-            mtsm.frt_demand_file(STUDY_AREA, 100, 100, 100, 100), mtsm.CODE_ROOT))
-        if len(longest) > 259:
-            sys.exit(f"ERROR: --sobol-workers: the project's folder has a path {len(longest) - 259} characters too long "
-                     f"for its copies on Windows ({longest}); move the project to a shorter one")
-    remove_sobol_workers()  # those of a run that was killed
-    os.makedirs(SOBOL_WORKERS_DIR)
-    with open(os.path.join(SOBOL_WORKERS_DIR, SOBOL_WORKERS_MARKER), "w") as f:
-        f.write("Temporary copies of the project for the optimizer's Sobol candidates (--sobol-workers).\n")
-    emptied = {os.path.normcase(d) for d in (area.initial_network_dir, area.final_network_dir, area.indiv_output_dir,
-                                             area.output_dir, mtsm.FLEETPY_RESULTS_DIR)}
-
-    def ignore(folder, names):  # the output folders themselves are kept, empty
-        return names if os.path.normcase(folder) in emptied else []
-
-    roots = []
-    for k in range(1, n + 1):
-        root = os.path.join(SOBOL_WORKERS_DIR, f"w{k}")
-        for source in ("mtsm_model", "tools", mtsm.FLEETPY_DIR, mtsm.INPUT_PARAMETER_DIR, area.dir):
-            source = os.path.join(mtsm.CODE_ROOT, source)
-            shutil.copytree(source, os.path.join(root, os.path.relpath(source, mtsm.CODE_ROOT)), ignore=ignore)
-        for source in ("mtsm_paths.py", "run_examples_new_parking.py", os.path.join("mtsm_data", "MANIFEST.csv")):
-            shutil.copy2(os.path.join(mtsm.CODE_ROOT, source), os.path.join(root, source))
-        # the area file of the frozen model file, which config.check_run_config compares the run's parameters with
-        for name in os.listdir(mtsm.MTSM_DIR):
-            source = os.path.join(mtsm.MTSM_DIR, name, "area_parameters.csv")
-            if name != STUDY_AREA and os.path.isfile(source):
-                os.makedirs(os.path.join(root, "mtsm_data", name))
-                shutil.copy2(source, os.path.join(root, "mtsm_data", name))
-        roots.append(root)
-    return roots
-
-
-def order_sobol_rows():
-    """per_call_results.csv (and the timings, one line per row of it) in the order of the Sobol candidates, as a run
-    without workers writes them; until now they are in the order in which the candidates finished. Nothing if they are
-    in that order already, or once there are BO candidates."""
-    with open(RESULTS_CSV_PATH, newline="", encoding="utf-8-sig") as f:
-        header, *rows = list(csv.reader(f))
-    if any(not row[-1].startswith("training_itr_") for row in rows):
-        return
-    order = sorted(range(len(rows)), key=lambda i: int(rows[i][-1].rsplit("_", 1)[1]))
-    if order == list(range(len(rows))):
-        return
-    timings_path = os.path.join(optimization_folder_path, "indiv_call_timings_eval.csv")
-    with open(timings_path, newline="") as f:
-        timings_header, *timings = list(csv.reader(f))
-    files = [(RESULTS_CSV_PATH, "utf-8-sig", header, rows)]
-    if len(timings) == len(rows):
-        files.append((timings_path, None, timings_header, timings))
-    for path, encoding, first, lines in files:
-        with open(path + ".tmp", "w", newline="", encoding=encoding) as f:
-            csv.writer(f).writerows([first] + [lines[i] for i in order])
-        os.replace(path + ".tmp", path)  # never a half-written file
-
-
-def run_sobol_in_parallel(arms, n_workers):
-    """Run the Sobol candidates not in objective_cache yet, n_workers at a time, and put their results there. If one
-    fails, no further one is started, those running are finished and kept, and the optimizer stops."""
-    todo = [(k, arm) for k, arm in enumerate(arms, start=1) if arm_key(arm.parameters) not in objective_cache]
-    if not todo:
-        return
-    n_workers = min(n_workers, len(todo))
-    logger.info(f"Sobol: {len(todo)} candidates to run, {n_workers} at the same time, in copies of the project in "
-                f"{SOBOL_WORKERS_DIR}; the model's output: {SOBOL_LOG_DIR}")
-    os.makedirs(SOBOL_LOG_DIR, exist_ok=True)
-    free_roots = queue.Queue()
-    for root in make_sobol_workers(n_workers):
-        free_roots.put(root)
-    # as run_examples_new_parking.py sets them when it starts itself again; set here, a model run is one process
-    model_env = dict(os.environ, PYTHONHASHSEED="0")
-    model_env.pop("PYTHONPATH", None)
-    stop = threading.Event()
-    processes = set()
-    lock = threading.Lock()
-
-    def run_candidate(k, arm):
-        """in a worker thread; None if the stage was stopped before this candidate started"""
-        if stop.is_set():
-            return None
-        root = free_roots.get()
-        try:
-            label = f"training_itr_{k}"
-            start = time.time()
-            # float32, as send_instruction
-            values = torch.tensor([arm.parameters[p] for p in param_names]).numpy()
-            config_file = write_candidate_config(values, number=k)
-            output_files = model_output_files(values, root)
-            for path in output_files:  # as run_script
-                if os.path.exists(path):
-                    os.remove(path)
-            log_path = os.path.join(SOBOL_LOG_DIR, f"{label}.log")
-            with open(log_path, "w") as log:
-                with lock:
-                    if stop.is_set():
-                        return None
-                    process = subprocess.Popen(model_command(config_file, root), cwd=root, env=model_env, stdout=log,
-                                               stderr=subprocess.STDOUT)
-                    processes.add(process)
-                logger.info(f"Sobol candidate {k} started in {os.path.basename(root)}: {values.tolist()}")
-                returncode = process.wait()
-            with lock:
-                processes.discard(process)
-            check_model_run(values, returncode, output_files, log_path)
-            output, metrics = collect_output(label, values, root)
-            return label, values, output, metrics, time.time() - start
-        except BaseException:
-            stop.set()  # at once, before the next candidate can start
-            raise
-        finally:
-            free_roots.put(root)
-
-    failures = []
-    n_done = len(arms) - len(todo)
-    executor = concurrent.futures.ThreadPoolExecutor(n_workers)
-    try:
-        futures = {executor.submit(run_candidate, k, arm): (k, arm) for k, arm in todo}
-        for future in concurrent.futures.as_completed(futures):  # the files below are written by this thread only
-            k, arm = futures[future]
-            try:
-                result = future.result()
-            except Exception as error:
-                failures.append(f"Sobol candidate {k}: {error}")
-                logger.error(f"{failures[-1]} No further candidate is started; those running are finished first.")
-                continue
-            if result is None:
-                continue
-            label, values, output, metrics, duration = result
-            append_per_call_row(param_values=values, objective_values=output, metric_values=metrics,
-                                iteration_type=label)
-            append_call_timing(duration)
-            objective_cache[arm_key(arm.parameters)] = (output, metrics)
-            sync_results_to_persistent_storage()
-            n_done += 1
-            logger.info(f"Sobol candidate {k} finished after {duration / 60:.1f} min: subsidy {output[0]}, logsum "
-                        f"{output[1]} ({n_done} of {len(arms)} done)")
-    except BaseException:  # e.g. Ctrl+C or a failed backup: end the model runs, too
-        with lock:
-            stop.set()
-            for process in processes:
-                process.kill()
-        raise
-    finally:
-        executor.shutdown(wait=True, cancel_futures=True)
-    if failures:
-        raise RuntimeError("; ".join(failures) + " The finished candidates are kept: --resume continues the run.")
-
-
 def initialize_experiment(experiment):
-    global candidate_count
     sobol_run = Models.SOBOL(search_space=experiment.search_space, seed=SOBOL_SEED).gen(n_samples)  # seeded since 2026-12-16
     if RESUMING:  # the Sobol candidates run so far: their results into objective_cache, so they are not run again
-        # by their number in the label: with --sobol-workers they are written in the order in which they finished
-        done = {int(r["iteration_type"].rsplit("_", 1)[1]): r for r in PREVIOUS_ROWS
-                if r["iteration_type"].startswith("training_itr_")}
-        for k, arm in enumerate(sobol_run.arms, start=1):
-            row = done.get(k)
-            if row is None:
-                continue
+        done = [r for r in PREVIOUS_ROWS if r["iteration_type"].startswith("training_itr_")]
+        for k, (arm, row) in enumerate(zip(sobol_run.arms, done), start=1):
             if arm_f32(arm.parameters) != row["f32"]:
                 sys.exit(f"ERROR: --resume: Sobol candidate {k} is not the one in per_call_results.csv")
             objective_cache[arm_key(arm.parameters)] = (row["objectives"], row["metrics"])
-        logger.info(f"--resume: {len(done)} of {n_samples} Sobol candidates from per_call_results.csv")
-    if _args.sobol_workers > 1:
-        run_sobol_in_parallel(sobol_run.arms, _args.sobol_workers)
+        logger.info(f"--resume: {min(len(done), n_samples)} of {n_samples} Sobol candidates from per_call_results.csv")
     experiment.new_batch_trial(sobol_run).run()
-    sobol_data = experiment.fetch_data()
-    # also for a run with workers that was stopped and is continued without them
-    order_sobol_rows()
-    sync_results_to_persistent_storage()
-    if os.path.isfile(os.path.join(SOBOL_WORKERS_DIR, SOBOL_WORKERS_MARKER)):
-        remove_sobol_workers()
-    candidate_count = max(candidate_count, n_samples)  # config_call_NNNN.csv: the BO candidates come after the Sobol ones
-    return sobol_data
+    return experiment.fetch_data()
 
 
 data = initialize_experiment(experiment)
@@ -947,10 +722,6 @@ data = initialize_experiment(experiment)
 training_end_time = time.time()
 training_duration = training_end_time - training_start_time
 print(f"\n{Fore.GREEN}Training duration is {training_duration:.2f} seconds")
-if _args.sobol_only:
-    logger.info(f"--sobol-only: the {n_samples} Sobol candidates are done; continue with --resume")
-    sync_results_to_persistent_storage()
-    sys.exit(0)
 
 optimization_start_time = time.time()
 # Run optimization using qNEHVI acquisition function
