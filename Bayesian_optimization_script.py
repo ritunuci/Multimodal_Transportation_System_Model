@@ -24,7 +24,14 @@ _parser.add_argument("--config", help="base parameter file of the candidates, a 
 _parser.add_argument("--resume", action="store_true",
                      help="continue the run in the results folder (e.g. after an HPC job was killed); a new run if "
                           "the folder is empty")
+_parser.add_argument("--sobol", type=int, help="number of Sobol candidates (default 50; with --resume the run's own)")
+_parser.add_argument("--iterations", type=int,
+                     help="number of BO iterations after them (default 150; with --resume the run's own, or another "
+                          "number to extend the run). Small numbers of both: a short test")
 _args = _parser.parse_args()
+for _n, _v in (("--sobol", _args.sobol), ("--iterations", _args.iterations)):
+    if _v is not None and _v < 1:
+        sys.exit(f"ERROR: {_n} must be at least 1")
 if _args.config:
     if not os.path.isfile(_args.config):
         sys.exit(f"ERROR: --config: no such file: {_args.config}")
@@ -64,12 +71,20 @@ from ax.core.parameter_constraint import ParameterConstraint
 import mtsm_paths as mtsm
 from mtsm_model import config
 from mtsm_model import mtsm_global_parameters as gp
+from mtsm_model.optimizer_settings import read_optimizer_settings
 
 # the base parameter file and its study area (until 2026-11-26 always the frozen file's; until 2026-11-24 the Lemon
 # Grove constants LG_*). Results: mtsm_data/Bayesian_optimization_output/BO_results_<area>/ (until 2026-11-26
 # mtsm_data/<area>/optimization_output/LG_submission_results_R2, a fixed name).
 BASE_CONFIG_FILE = config.CONSTANT_CONFIG_FILE
 STUDY_AREA = config.PARAMETERS[gp.G_STUDY_AREA]
+# the area's bounds of the seven design variables and reference point (since 2026-12-28; until then written below, Lemon
+# Grove's for every area); read first, so that a run with an incomplete file stops before it writes anything
+OPTIMIZER_SETTINGS_FILE = mtsm.area_paths(STUDY_AREA).optimizer_settings_file
+try:
+    BOUNDS, ref_point = read_optimizer_settings(OPTIMIZER_SETTINGS_FILE)
+except ValueError as e:
+    sys.exit(f"ERROR: optimizer settings of {STUDY_AREA}: {e}")
 optimization_folder_path = mtsm.optimization_results_dir(STUDY_AREA)
 # An earlier run's results are never overwritten (user's decision 2026-11-26): the run stops if the folder has any file,
 # unless --resume (since 2026-12-16) continues that run: its candidates are not run again (see "Resume" below).
@@ -123,6 +138,7 @@ if RESUMING:
                      f"same base file")
 else:
     shutil.copyfile(BASE_CONFIG_FILE, os.path.join(optimization_folder_path, "base_config.csv"))
+    shutil.copyfile(OPTIMIZER_SETTINGS_FILE, os.path.join(optimization_folder_path, "optimizer_settings.csv"))
 
 log_file_path = os.path.join(optimization_folder_path, "run_log.txt")
 
@@ -138,6 +154,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 logger.info(f"Base parameter file: {BASE_CONFIG_FILE} (copy: base_config.csv); study area: {STUDY_AREA}; "
             f"results: {optimization_folder_path}")
+logger.info(f"Optimizer settings: {OPTIMIZER_SETTINGS_FILE}; bounds: {BOUNDS}; reference point: {ref_point}")
 logger.info(f"Results backed up to: {PERSIST_DIR}" if PERSIST_DIR else "Results not backed up (MTSM_BO_PERSIST_DIR not set)")
 if RESUMING:
     logger.info(f"--resume: continuing the run in {optimization_folder_path}")
@@ -463,15 +480,23 @@ def send_instruction(train_x, iteration_type):
 
 
 # Parameters for Ax experiment
+# --sobol and --iterations (since 2026-12-28) replace the two numbers; a resumed run keeps its own unless they are given
+_run_so_far = {}
+if RESUMING:
+    with open(os.path.join(optimization_folder_path, "run_settings.json")) as f:
+        _run_so_far = json.load(f)
 N_BATCH = 150  # Number of iterations in optimization loop   # 150 since 2026-12-17 (user's decision; 390 before, 150
 #                earlier); may be raised for a run continued with --resume
 BATCH_SIZE = 1  # Number of candidate points to be generated   # used 1 before
 n_samples = 50  # Initial sobol samples for training              # 50 since 2026-12-17 (user's decision; 170 before, 40
 #                earlier); fixed for a run (--resume checks it)
+N_BATCH = _args.iterations or _run_so_far.get("n_batch") or N_BATCH
+n_samples = _args.sobol or _run_so_far.get("n_samples") or n_samples
+logger.info(f"Candidates: {n_samples} Sobol, then {N_BATCH} BO iterations")
 # dimension = 3   # Number of input parameters
-# -18000 since 2026-11-12 (was -15000): since I-28 the subsidy objective includes the FRT cost difference to the base
-# headway, so fleet 7 with headway 10 is near -15,200.
-ref_point = [-18000, 0]  # TODO: If -50000 is used then in 'metric_a': 'lower_is_better=False' to be used
+# ref_point: from optimizer_settings.csv (above). Lemon Grove -18000 since 2026-11-12 (was -15000): since I-28 the subsidy
+# objective includes the FRT cost difference to the base headway, so fleet 7 with headway 10 is near -15,200.
+# TODO: If -50000 is used then in 'metric_a': 'lower_is_better=False' to be used
 # the Sobol candidates' seed (since 2026-12-16; until then none, other points in every run): a resumed run makes the
 # same Sobol points again and takes the results of those already run from per_call_results.csv
 SOBOL_SEED = 42
@@ -486,20 +511,23 @@ warmup_steps = 512
 # TODO: Search Space Definition for Discrete variables (i.e., the variables can take only certain values) Ax also
 #  supports categorical variables
 
-param_transit_fare = RangeParameter(name="Transit Fare ($)", lower=1.0, upper=5.0, parameter_type=ParameterType.FLOAT)
-param_micro_dist_fare = RangeParameter(name="Micro distance based fare ($/mile)", lower=0.0, upper=5.0,
-                                       parameter_type=ParameterType.FLOAT)
-param_micro_start_fare = RangeParameter(name="Micro start fare ($)", lower=0.0, upper=3.0,
-                                        parameter_type=ParameterType.FLOAT)
-param_fleet_size = RangeParameter(name="Fleet size", lower=2.0, upper=7.0, parameter_type=ParameterType.INT)
-param_peak_fare_factor = RangeParameter(name="Peak fare factor", lower=1.0, upper=4.0,
-                                        parameter_type=ParameterType.FLOAT)
-param_micro_fixed_factor = RangeParameter(name="Micro to fixed factor", lower=0.0, upper=1.0,
-                                          parameter_type=ParameterType.FLOAT)
-frt_headway = RangeParameter(name="FRT Headway (min)", lower=10.0, upper=30.0,
-                             parameter_type=ParameterType.INT)
 
-# Define the constraint
+
+def range_parameter(name, parameter_type):
+    """A design variable with the area's bounds (optimizer_settings.csv)"""
+    lower, upper = BOUNDS[name]
+    return RangeParameter(name=name, lower=lower, upper=upper, parameter_type=parameter_type)
+
+
+param_transit_fare = range_parameter("Transit Fare ($)", ParameterType.FLOAT)
+param_micro_dist_fare = range_parameter("Micro distance based fare ($/mile)", ParameterType.FLOAT)
+param_micro_start_fare = range_parameter("Micro start fare ($)", ParameterType.FLOAT)
+param_fleet_size = range_parameter("Fleet size", ParameterType.INT)
+param_peak_fare_factor = range_parameter("Peak fare factor", ParameterType.FLOAT)
+param_micro_fixed_factor = range_parameter("Micro to fixed factor", ParameterType.FLOAT)
+frt_headway = range_parameter("FRT Headway (min)", ParameterType.INT)
+
+# Define the constraint: distance fare ($/mile) + start fare ($) at least 0.5 (every area)
 constraint = ParameterConstraint(
     constraint_dict={
         "Micro distance based fare ($/mile)": -1.0,
@@ -531,8 +559,7 @@ run_settings = {"n_samples": n_samples, "batch_size": BATCH_SIZE, "sobol_seed": 
 if RESUMING:
     if BATCH_SIZE != 1:
         sys.exit("ERROR: --resume works with BATCH_SIZE 1 only")
-    with open(RUN_SETTINGS_PATH) as f:
-        _saved = json.load(f)
+    _saved = _run_so_far
     _changed = [k for k in run_settings if k != "n_batch" and _saved.get(k) != run_settings[k]]
     if _changed:
         sys.exit(f"ERROR: --resume: the run was made with other settings: "
@@ -542,6 +569,7 @@ if RESUMING:
 else:
     with open(RUN_SETTINGS_PATH, "w") as f:
         json.dump(run_settings, f, indent=1)
+    sync_results_to_persistent_storage()  # HPC: with run_settings.json the run can be resumed from here on
 for _path, _header in ((HV_CSV_PATH, HV_HEADERS), (BO_CANDIDATES_CSV_PATH, ["iteration"] + PARAM_COLS)):
     if not os.path.isfile(_path):
         with open(_path, "w", newline="") as f:

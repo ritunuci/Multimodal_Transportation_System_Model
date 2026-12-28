@@ -35,6 +35,9 @@ A study area is one folder, `mtsm_data/<area>/`. `<area>` is the study area's na
 Shared by all study areas: the model parameter file `mtsm_data/input_parameter/mtsm_constant_configurations.csv`
 (decision 2: one shared model file plus the small area file 1; the split is decision A).
 
+For the optimizer only: `optimizer_settings.csv` in the area folder (since 2026-12-28), the lower and upper bounds of the
+seven design variables and the reference point; not an input of a model run and not in the manifest.
+
 Optional: `MANIFEST.csv` in the area folder, the checksums of the area's inputs (`python tools/check_inputs.py --write
 <area>`). When it exists, a run warns if an input has changed since. Lemon Grove has one (16 files).
 

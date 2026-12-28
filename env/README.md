@@ -122,3 +122,17 @@ must cover gurobipy 12) or an academic WLS license from gurobi.com (its `gurobi.
 On this PC (2026-12-16) the evaluation file gave, column `FRT_only`: car 0.70866, FRT 0.00325, walk only 0.28809;
 column `FRT_and_micro`: car 0.69776, FRT 0.00593, walk only 0.28140, microtransit 0.01482. `FRT_only` should be the
 same; `FRT_and_micro` can differ in the last digits on another OS / CPU (`docs/progress.md`).
+Since 2026-12-28 (rejection penalty, I-58 and I-59) `FRT_and_micro` gives here: `car_users` 29212, `M_trips` 632,
+`F_trips` 244, `rejection_rate` 0.0348, `tot_sub ($)` 8956.99, `tt_mob_lgsm_inc_with_micro` 10306.39; `FRT_only` as above.
+
+**Optimizer test** (2026-12-28; two short runs at the same time, which also shows whether the Gurobi license allows two
+jobs), from the clone, after the build and the test run:
+
+    sbatch --time=06:00:00 Bayesian_optimization_HPC.sub lemon_grove test1 --sobol 2 --iterations 1
+    sbatch --time=06:00:00 Bayesian_optimization_HPC.sub lemon_grove test2 --sobol 2 --iterations 1
+    squeue -u $USER
+
+Both should end with `Job ending with status 0` in `slurm-TRA-BO-<jobid>.out`, and
+`BO_runs/lemon_grove_test1/results/per_call_results.csv` should have 3 candidates; the first two lines are the same in
+both runs (the Sobol candidates are seeded, the BO candidate is not). Then `seff <jobid>` for the memory, submit
+`lemon_grove test1` again with `--iterations 2` to see it continue, and delete the two test folders.

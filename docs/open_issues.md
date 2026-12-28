@@ -568,7 +568,7 @@ Paths are relative to the codebase root.
      `demand_upscaling` FleetPy also serves synthetic requests: use either the sample's own requests or a rate over all
      requests (per period, since the fares differ by period).
   2. What a rejected traveler does (car, walk, FRT) and whether the logsum gain stays: a larger modelling choice.
-  3. Whether Lemon Grove's optimizer run is repeated. Best decided before Downtown's reference point and optimizer run.
+  3. (Decided 2026-12-28: yes, after all the fixes.) Whether Lemon Grove's optimizer run is repeated. Best decided before Downtown's reference point and optimizer run.
 
 ## Closed
 

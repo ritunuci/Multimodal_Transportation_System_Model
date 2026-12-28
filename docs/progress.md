@@ -2662,6 +2662,31 @@ about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writ
 - The optimizer's result tables have two new columns: a run started with older code cannot be resumed with this one. Do not
   update a clone whose optimizer run may still need `--resume`.
 
+## Optimizer settings per study area; one HPC job file (2026-12-28)
+
+- User's request. The optimizer's bounds and reference point were written into the script, Lemon Grove's for any area.
+- **`mtsm_data/<area>/optimizer_settings.csv`** (new): lower and upper bound of all seven design variables (user's
+  suggestion; first planned for the fleet only) and `ref_point`. Lemon Grove: the values of before. Downtown: the same
+  bounds, but `fleet_size_max` and `ref_point_subsidy` **empty = not decided**: the optimizer stops at once with a message.
+  Read by `mtsm_model/optimizer_settings.py`, which checks the file; copied into the results folder. Not in the
+  manifests (no model input).
+- `Bayesian_optimization_script.py`: `--sobol N` and `--iterations N` for short tests (default 50 and 150); a resumed run
+  keeps its own numbers. The results are also backed up once `run_settings.json` is written.
+- `Bayesian_optimization_HPC.sub <area> <run name> [options]`: one folder per run (`BO_runs/<area>_<run name>/`) with
+  `results/`, the run's own copy of the code (`code/`, used when the run is continued, so the clone can be updated
+  meanwhile) and a lock against two jobs on one run. HPC3's `$TMPDIR` is one folder per job (user's check:
+  `/tmp/rituns/60682444`), so several jobs can run at once. The old run's folder `BO_results_lemon_grove_run1` is not touched.
+- Tests here (temporary copies; model results unchanged):
+  - Real model, 10 % file, 2 Sobol + 1 BO, Lemon Grove: the Sobol candidates' rows, model files and results are identical to
+    the script of before; the new columns `rejection_rate_peak` / `_offpeak` (I-59) are written. Downtown with trial
+    settings (fleet 2-20, reference point -50,000): 3 candidates ran to the end (31 min).
+  - Job file with stand-ins for SLURM, `rsync` and the model: two areas at the same time; wrong arguments; empty settings,
+    then filled in and submitted again; a second job on a running run is refused; a stopped run with a lock left behind is
+    continued with its own code although the clone had changed, with the same Sobol rows as an uninterrupted run; a
+    finished run extended by one iteration.
+- **Not tested: HPC3 itself** (SLURM, real `rsync`, the C++ router's build, two Gurobi sessions): steps in `env/README.md`, "On
+  the HPC".
+
 ## Continuing work in a fresh clone
 
 1. Clone: `git clone https://github.com/ritunuci/Multimodal_Transportation_System_Model` (for example in `D:\Ritun`).

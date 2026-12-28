@@ -1,0 +1,17 @@
+parameter_name,parameter_value,description
+transit_fare_min,1,FRT fare ($): lower bound
+transit_fare_max,5,FRT fare ($): upper bound
+microtransit_dist_based_rate_min,0,microtransit distance-based fare ($/mile): lower bound
+microtransit_dist_based_rate_max,5,microtransit distance-based fare ($/mile): upper bound
+microtransit_start_fare_min,0,microtransit start fare ($): lower bound
+microtransit_start_fare_max,3,microtransit start fare ($): upper bound
+fleet_size_min,2,microtransit fleet size (vehicles): lower bound
+fleet_size_max,,microtransit fleet size (vehicles): upper bound; empty = not decided yet: the optimizer does not start
+pk_fare_factor_min,1,microtransit fare factor in the peak periods: lower bound
+pk_fare_factor_max,4,microtransit fare factor in the peak periods: upper bound
+micro2fixed_factor_min,0,FRT fare factor after a microtransit leg (transfer discount): lower bound
+micro2fixed_factor_max,1,FRT fare factor after a microtransit leg (transfer discount): upper bound
+frt_headway_min,10,FRT headway (min): lower bound
+frt_headway_max,30,FRT headway (min): upper bound
+ref_point_subsidy,,reference point of the hypervolume: subsidy objective ($; below the worst value of the search space); empty = not decided yet: the optimizer does not start
+ref_point_logsum,0,reference point of the hypervolume: logsum increase

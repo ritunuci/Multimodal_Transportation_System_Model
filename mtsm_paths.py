@@ -31,6 +31,7 @@ class AreaPaths:
     dir: str  # mtsm_data/<area>/ (LG_DIR)
     # ---- inputs ----
     area_parameter_file: str  # area_parameters.csv, file 1 (since 2026-11-24; the values were in the model file)
+    optimizer_settings_file: str  # optimizer_settings.csv, read by the optimizer only (since 2026-12-28)
     demand_dir: str  # demand/ (until 2026-11-24 demand_data/; LG_DEMAND_DIR)
     networks_dir: str  # networks/ (until 2026-11-24 the inputs were in initial_network/ and transit/)
     demand_file: str  # demand/demand.csv (demand_data/lemon_grove_trips_nodes_study_area_with_beta.csv)
@@ -130,6 +131,7 @@ def area_paths(area):
         area=area,
         dir=area_dir,
         area_parameter_file=os.path.join(area_dir, "area_parameters.csv"),
+        optimizer_settings_file=os.path.join(area_dir, "optimizer_settings.csv"),
         demand_dir=os.path.join(area_dir, "demand"),
         networks_dir=networks_dir,
         demand_file=os.path.join(area_dir, "demand", "demand.csv"),

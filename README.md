@@ -108,6 +108,12 @@ and the increase in travelers' mobility logsum due to microtransit, both relativ
     python Bayesian_optimization_script.py                   base file: the frozen model file
     python Bayesian_optimization_script.py --config <file>   base file: <file>, a copy of the model file
     python Bayesian_optimization_script.py --resume ...      continue the run in the results folder (new run if empty)
+    python Bayesian_optimization_script.py --sobol 2 --iterations 1 ...   a short test (default 50 Sobol, 150 BO)
+
+The bounds of the seven design variables and the reference point of the hypervolume are the study area's, in
+`mtsm_data/<area>/optimizer_settings.csv` (since 2026-12-28). A line without a value means "not decided yet": the
+optimizer then stops before it writes anything. The rule that the two microtransit fares ($/mile and start fare) add up
+to at least 0.5 is in the script, the same for every area.
 
 For each candidate it writes a copy of the base file with the candidate's seven values
 (`candidate_configs/config_call_NNNN.csv`; every other parameter is the base file's), runs the model with
@@ -125,12 +131,13 @@ with `rsync` at the start, after every candidate and at the end (since 2026-12-1
 already has files or `rsync` is missing. Without the variable nothing is copied.
 `--resume` (since 2026-12-16) continues a run that was stopped, e.g. a killed HPC job: it adds the candidates run so
 far to the experiment again with their results from `per_call_results.csv` (no model run) and goes on with the next
-one. It needs the run's `run_settings.json` (Sobol count and seed, batch size, `ref_point`, search space; `N_BATCH`
-may change) and the same base file; the Sobol points are seeded for this. The hypervolume of each BO iteration goes
+one. It needs the run's `run_settings.json` (Sobol count and seed, batch size, `ref_point`, search space; the number of
+BO iterations may be raised with `--iterations`) and the same base file; the Sobol points are seeded for this. The hypervolume of each BO iteration goes
 to `hypervolume.csv` (until then printed only), the exact BO candidates to `bo_candidates.csv`.
-On UCI's HPC3: `sbatch Bayesian_optimization_HPC.sub` (paths, env `TRA_fare_paper` and the backup folder are set in
-the file; submitting it again continues a run whose job ended; LF line endings). Setting up the clone and the env:
-`env/README.md`, "On the HPC".
+On UCI's HPC3 (since 2026-12-28 for any area, several runs at once):
+`sbatch Bayesian_optimization_HPC.sub <area> <run name>`, e.g. `lemon_grove run2`. A run keeps its results and the code
+it started with in one folder; the same command continues a run whose job ended, with that code. Details: the top of the
+file. Setting up the clone and the env, and what to test first: `env/README.md`, "On the HPC".
 
 ### Transit path search
 
@@ -209,7 +216,8 @@ been tested with Lemon Grove only; no second study area has been run yet.
 2. **Area parameters.** Copy `mtsm_data/lemon_grove/area_parameters.csv` into the area folder and set the area's
    values: base FRT headway and fare, FRT line data, operating costs, fuel and parking prices, and the time periods
    (`time_periods`, `period_start_h`, `period_end_h`, `peak_periods`; e.g. SANDAG ABM3's `EA;AM;MD;PM;EV`).
-   `virtual_stop_scenarios` must be the `<v>` in the microtransit super-network's file name.
+   `virtual_stop_scenarios` must be the `<v>` in the microtransit super-network's file name. For the optimizer also copy
+   `optimizer_settings.csv` and set the bounds and the reference point.
 3. **FleetPy settings.** Copy Lemon Grove's vehicle type and its two FleetPy constant configs to the same places in
    the area folder, with `lemon_grove` replaced by `<area>` in the file names:
    - `fleetpy/data/vehicles/<area>_vehtype.csv`: vehicle capacity and costs (set `vtype_name_full` to
