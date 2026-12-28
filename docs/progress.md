@@ -2687,6 +2687,14 @@ about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writ
 - **Not tested: HPC3 itself** (SLURM, real `rsync`, the C++ router's build, two Gurobi sessions): steps in `env/README.md`, "On
   the HPC".
 
+## Why the optimizer favors very small fleets (2026-12-28)
+
+- Logged in `docs/open_issues.md`, I-57, at the user's request. Rejected requests keep their fares and logsum gain, so a
+  smaller fleet saves operating cost and loses little revenue. Downtown's optimizer test: fleet 2 rejects 95 % of the
+  requests and is best on both objectives of 3 candidates. Lemon Grove's run 1: 74 of 116 BO candidates have fleet 2.
+- Counting only served fares would shrink the advantage, not remove it (estimate): the logsum gain of rejected
+  travelers is a separate part. No code changed; the fare correction stays held (user).
+
 ## Continuing work in a fresh clone
 
 1. Clone: `git clone https://github.com/ritunuci/Multimodal_Transportation_System_Model` (for example in `D:\Ritun`).

@@ -560,6 +560,30 @@ Paths are relative to the codebase root.
   Lemon Grove: median rejection rate 0.48 (0.04 to 0.80) over the 166 candidates of the local copy of optimizer run 1
   (`BO_analysis/BO_results_lemon_grove_run1/`), so its Pareto front can change. The logsum, mode shares, car miles and
   `M_trips` also include the rejected; the size of that effect was not estimated.
+- **Why the optimizer favors very small fleets (2026-12-28):**
+  - *Mechanism.* Each vehicle costs ~$1,750 a day in Downtown, but a small fleet loses little revenue: rejected
+    requests pay too. Mode choice hardly holds demand back: the penalty is at most $3 per ride (rejection rate 1), and
+    the waiting time fed back is the average of the served requests only (`update_network_files.py`). The logsum gain
+    of the rejected travelers is kept as well.
+  - *Downtown, optimizer test* (3 candidates, 25 % file, trial settings, current code; result files not kept). The
+    last column is the estimate used above, revenue x (1 - rejection rate):
+    | fleet | requests | rejection | M revenue | M operating cost | logsum increase | subsidy objective | served fares only |
+    |---|---|---|---|---|---|---|---|
+    | 2 (BO) | 5,460 | 0.947 | $25,380 | $3,517 | 40,174 | +19,629 | ~ -4,400 |
+    | 9 (Sobol) | 6,270 | 0.781 | $26,256 | $15,800 | 37,306 | +7,935 | ~ -12,600 |
+    | 18 (Sobol) | 5,500 | 0.499 | $31,252 | $31,542 | 34,437 | -1,072 | ~ -16,700 |
+    Fleet 2 is best on both objectives, with ~290 of 5,460 requests served. The fares and headways differ too (fleet 2:
+    flat $3 microtransit fare, peak factor 2.97, headway 12), so this is not the effect of the fleet alone.
+  - *Downtown, only the fleet changed* (base design, table above; before I-58 and I-59): from fleet 10 to 30 the subsidy
+    objective falls from +4,597 to -21,663, and the logsum increase rises from 35,160 to 48,977. So a small fleet
+    wins on the subsidy, not on the logsum; fleet 2's best logsum in the test must come from its other variables.
+  - *Lemon Grove, optimizer run 1* (before I-58 and I-59): 74 of the 116 BO candidates have fleet 2, the lower bound,
+    and 28 have fleet 7, the upper bound (Sobol: 7 and 9 of 50). Pareto front, 25 designs: fleet 2: 18, fleet 3: 1, fleet 5: 1, fleet 6: 1, fleet 7: 4.
+    Median rejection rate 0.57 at fleet 2, 0.12 at fleet 7.
+  - *What counting only served fares would change (estimate, model not run again).* The advantage shrinks (base design,
+    fleet 10 against 20: 12,500 -> ~7,600) but stays: small fleets still cost least, and fleet 2 is still best of the
+    three test candidates on both objectives. The rest is partly a real trade-off (fewer vehicles, less cost) and
+    partly the logsum gain of rejected travelers (item 2 below), which the fare correction does not touch.
 - **State (2026-12-28):** the user keeps the rejection penalty as the link between mode choice and FleetPy's rejections; it is
   now once per ride (I-58) and by peak / off-peak rate (I-59). The fares of rejected requests stay open. Proposal: count
   peak fares x (1 - peak rejection rate) and off-peak fares x (1 - off-peak rate) as revenue; mode choice unchanged.
