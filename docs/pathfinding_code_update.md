@@ -394,7 +394,8 @@ change at a shared stop are to be revisited on the branch (`docs/open_issues.md`
   and distance trajectories in the format of `getTrajectory_O_to_D` (a node can appear twice in a path).
 - `generalized_cost_dijsktra_OD_heap`: mode `"T"` calls `transit_label_search`; mode `"C"` is the car search of
   before (Dijkstra over nodes), now with the car links only (it stops at any other link type).
-- The rejection penalty is on both microtransit waiting links (boarding and alighting), as before.
+- The rejection penalty is on both microtransit waiting links (boarding and alighting), as before. (Since 2026-12-28 at
+  the boarding only, once per ride: I-58.)
 
 `mtsm_model/paths.py`: `frt_path` and `micro_path` take the trajectories from the search.
 

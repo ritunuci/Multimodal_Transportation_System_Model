@@ -268,7 +268,10 @@ def _core(offs, to, tt, lt, ln, rt, ri, max_node, n_route_keys, head, settled, h
                 if iteration > 0:
                     if link_travel_time == 180:
                         n_wait_print += 1
-                g = bt_m_wt * link_travel_time / 60 + bt_t_fr * micro_fare + bt_t_fr * total_rejection_penalty
+                g = bt_m_wt * link_travel_time / 60 + bt_t_fr * micro_fare
+                # the rejection penalty once per ride, at the boarding (I-58)
+                if node <= last_walk_node and first_micro_node <= edge and edge <= last_micro_node:
+                    g += bt_t_fr * total_rejection_penalty
                 if penalty_on and node <= last_walk_node and transit_used:  # microtransit boarding after a transit leg
                     g += bt_f_trfer
             elif link_type_ == 7:  # car link

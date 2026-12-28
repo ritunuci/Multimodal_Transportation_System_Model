@@ -2626,6 +2626,24 @@ about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writ
 - I-57 and Downtown's maximum fleet still wait for the user's decisions; the optimizer's fleet range and `ref_point`
   are unchanged (Lemon Grove's).
 
+## Rejection penalty once per ride (2026-12-28; I-58)
+
+- User's decision: the rejection penalty is added once per microtransit ride, at the boarding, not again at the
+  alighting. **Changes results** in both areas. Code: both versions of the transit search; the fingerprint in
+  `transit_search_nb_checked.csv` is recorded again. Checks: `docs/open_issues.md`, I-58.
+- Base design, 25 % file, upscaling, seed 0 (temporary copies, C++ router; the "twice" run of Downtown gives the +4,597 of
+  I-57 again). The base cases (`FRT_only`) are unchanged:
+  | | Lemon Grove, fleet 7: twice | once | Downtown, fleet 10: twice | once |
+  |---|---|---|---|---|
+  | microtransit trips | 624 | 664 | 3,088 | 3,384 |
+  | rejection rate | 0.037 | 0.057 | 0.527 | 0.573 |
+  | subsidy objective | -7,021 | -6,686 | +4,597 | +6,227 |
+  | logsum increase | 10,469 | 9,488 | 35,160 | 36,917 |
+  More trips and more fares; the fleet is the same, so more requests are rejected. Lemon Grove's logsum falls: waits
+  (491 -> 530 s) and rejections rise. One run each; differences this small can also come from the draws.
+- Older results are with the penalty twice: Lemon Grove's optimizer run 1 and Downtown's settings checks, so also the worst
+  cases behind the proposed reference points. Check Downtown's worst case again once I-57 is decided.
+
 ## Continuing work in a fresh clone
 
 1. Clone: `git clone https://github.com/ritunuci/Multimodal_Transportation_System_Model` (for example in `D:\Ritun`).

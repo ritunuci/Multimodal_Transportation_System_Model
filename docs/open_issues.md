@@ -79,6 +79,7 @@ Paths are relative to the codebase root.
 | I-55 | The base column's `F_mode_share` counted FRT rides, the scenario column's FRT users | Low | Closed (2026-12-05) | 2026-12-05 |
 | I-56 | FleetPy's many-to-one route search adds up the edge offsets of vehicles that share a road node, so it can leave a reachable vehicle out | Medium | Closed (2026-12-23; not fixed) | 2026-12-22 |
 | I-57 | Microtransit requests that FleetPy rejected still count as trips, users and fare revenue | High | Decision needed | 2026-12-23 |
+| I-58 | The rejection penalty was added twice per microtransit ride | High | Closed (2026-12-28) | 2026-12-28 |
 
 ---
 
@@ -540,7 +541,8 @@ Paths are relative to the codebase root.
   answer comes back only as averages (waiting times, detour ratio, rejection rate); which requests were rejected is not
   passed to the travelers. `mtsm_model/results.py` (line 206) then sums the fares of all of them. A rejected traveler
   thus keeps the microtransit trip, its fare, the logsum gain and, if switched, the saved car trip. Rejection acts only
-  through the generalized cost: `micro_rejection_penalty` ($3) x the rejection rate, the same for everyone.
+  through the generalized cost: `micro_rejection_penalty` ($3) x the rejection rate per ride, the same for everyone (until
+  2026-12-28 twice per ride, I-58; the numbers below are from before).
 - **Evidence:** Downtown, fleet 20, headway 10, $0.50 flat fare, FRT fare $1 (25 % file, upscaling, seed 0): FleetPy
   served 3,370 of 11,924 requests (`1_user-stats.csv`), `M_revenue` is $5,962.00 = 11,924 x $0.50; the served requests
   alone would pay $1,685.
@@ -565,6 +567,25 @@ Paths are relative to the codebase root.
   3. Whether Lemon Grove's optimizer run is repeated. Best decided before Downtown's reference point and optimizer run.
 
 ## Closed
+
+### I-58: The rejection penalty was added twice per microtransit ride
+- **Status:** Closed (2026-12-28). **Severity:** High (it changes mode choice and both objectives of the optimizer).
+  **Found:** 2026-12-28 (while discussing I-57).
+- **What:** the transit search added the rejection penalty (rejection rate x `micro_rejection_penalty`, $3) on every
+  microtransit waiting link (type 5). A ride has two, boarding and alighting, so it cost 2 x $3 x the rejection rate.
+- **Resolution (user's decision, 2026-12-28):** once per ride, at the boarding only. Changed in both versions of the
+  search, `network_algorithms.transit_label_search` and `transit_search_nb._core`. Checks: `tools/check_transit_search.py`
+  4,464 searches, no differences (fingerprint recorded); 318 rides per version link by link: the penalty at each
+  boarding, none at an alighting; full runs in both areas (base design, 25 % file, upscaling, seed 0):
+  | | Lemon Grove, fleet 7: twice | once | Downtown, fleet 10: twice | once |
+  |---|---|---|---|---|
+  | microtransit trips | 624 | 664 | 3,088 | 3,384 |
+  | rejection rate | 0.037 | 0.057 | 0.527 | 0.573 |
+  | subsidy objective | -7,021 | -6,686 | +4,597 | +6,227 |
+  | logsum increase | 10,469 | 9,488 | 35,160 | 36,917 |
+- **Results made with the penalty twice (not repeated):** Lemon Grove's optimizer run 1, Downtown's settings checks (fleet
+  range, worst cases at fleet 20 and 30, proposed reference points) and the numbers in I-57. The mode choice
+  calibration is not affected (`frt_only` runs).
 
 ### I-56: FleetPy's many-to-one route search adds up the edge offsets of vehicles that share a road node, so it can leave a reachable vehicle out
 - **Status:** Closed (2026-12-23; not fixed, user's decision). **Severity:** Medium (it can change which vehicle

@@ -288,6 +288,8 @@ def out_links(graph):
 #   microtransit link of the trip got the factor, without a floor.
 # - The first microtransit ride after an FRT ride pays its start fare and distance fare x fixed2micro_factor (until
 #   2026-11-25 the distance fare of every microtransit link after any FRT link, and the start fare always: I-19).
+# The rejection penalty (rejection rate x micro_rejection_penalty; a generalized cost, not a fare) is added once per
+# microtransit ride, at its boarding (I-58; until 2026-12-28 at the boarding and at the alighting).
 # A link's cost then depends on the path before it, so the transit search keeps the least-cost path per label, not per
 # node (I-22; until 2026-11-25 a Dijkstra search over nodes, which missed cheaper paths). The car search has no such
 # link costs and is a Dijkstra search over nodes, as before.
@@ -418,8 +420,11 @@ def transit_label_search(graph, agent, transit_fare_set, microtransit_start_fare
                 if iteration > 0:
                     if link_travel_time == 180:
                         print(f"WAITING LINK = {link_travel_time}")
-                # the rejection penalty on both microtransit waiting links, as before 2026-11-25
-                g = bt_m_wt * link_travel_time / 60 + bt_t_fr * micro_fare + bt_t_fr * total_rejection_penalty
+                g = bt_m_wt * link_travel_time / 60 + bt_t_fr * micro_fare
+                # the rejection penalty once per ride, at the boarding (I-58, 2026-12-28; until then also at the
+                # alighting, so twice per ride)
+                if node <= last_walk_node and first_micro_node <= edge <= last_micro_node:
+                    g += bt_t_fr * total_rejection_penalty
                 if penalty_on and node <= last_walk_node and transit_used:  # microtransit boarding after a transit leg
                     g += bt_f_trfer
             elif link_type_ == 7:  # car link ("micro_only" outside the operating periods searches the car network)
