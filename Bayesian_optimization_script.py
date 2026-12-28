@@ -232,7 +232,9 @@ METRIC_COLS = ['car_users',
                'M_veh_occ',
                'M_avg_speed (mph)',
                'fleetpy_wait',
-               'rejection_rate'
+               'rejection_rate',
+               'rejection_rate_peak',  # the two since 2026-12-28 (I-59)
+               'rejection_rate_offpeak'
                ]
 
 HEADERS = PARAM_COLS + OBJECTIVE_COLS + METRIC_COLS + ['iteration_type']

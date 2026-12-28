@@ -13,13 +13,15 @@ from mtsm_model import config, paths, choice, trip_legs
 from mtsm_model.state import IterationTotals
 
 
-def run_iteration(cfg, area, scen, *, iteration, state, base, iter_choice_prob, total_rejection_penalty, wait_times,
+def run_iteration(cfg, area, scen, *, iteration, state, base, iter_choice_prob, rejection_penalties, wait_times,
                   fixed_paths, fixed_off_period_paths):
     """Run the choice model for all travelers; write the FRT demand file (F_transit_trips) and FleetPy's demand
     file (new_fleetpy_demand). Updates state, base (iteration 0 of the first virtual-stop / fleet / period
     scenario), the link VMT dicts and iter_choice_prob (iter_agent_choice_prob[iteration]). wait_times:
     FleetPy's average waiting time per period from the previous iteration (None in iteration 0, where it is not
-    read). fixed_paths: {rq_id: (parking_dur, bt_c_gas, car path, FRT path)}, empty at the start of a scenario and
+    read). rejection_penalties: {config.PEAK: $, config.OFFPEAK: $} per microtransit ride; a traveler gets the one of the
+    period of departure (since 2026-12-28, I-59).
+    fixed_paths: {rq_id: (parking_dur, bt_c_gas, car path, FRT path)}, empty at the start of a scenario and
     filled in its first iteration; the car and FRT paths do not change between iterations (their networks, the fares
     and the traveler are the same), so later iterations reuse them. fixed_off_period_paths: {rq_id: MicroPath} of the
     "micro" and "micro_only" travelers outside the operating periods, filled in the scenario's first iteration and
@@ -83,6 +85,7 @@ def run_iteration(cfg, area, scen, *, iteration, state, base, iter_choice_prob, 
 
                 time_period = choice.time_period_of(rq_time)
                 in_operating_period = time_period in operating_periods
+                total_rejection_penalty = rejection_penalties[config.peak_or_offpeak(time_period)]
 
                 state.agent_M_tot_travel_dist[rq_id] = 0
                 state.agent_F_tot_travel_dist[rq_id] = 0

@@ -62,8 +62,11 @@ def run_scenario(cfg, area, scen, evaluation, log_f):
     repositioning, scs_path, study_area = scen.repositioning, scen.scs_path, area.study_area
 
     iteration=0
-    rejection_rate = cfg.initial_rejection_rate / 100  # Ritun added: Feb 14
-    last_rejection_rate = 0
+    # FleetPy's rejection rates in the peak and the off-peak periods, for the rejection penalty (since 2026-12-28, I-59;
+    # until then one rate for the whole day)
+    rejection_rates = {g: cfg.initial_rejection_rate / 100 for g in (config.PEAK, config.OFFPEAK)}  # Ritun added: Feb 14
+    last_rejection_rate = 0  # all day, for the results
+    last_rejection_rates = {config.PEAK: 0, config.OFFPEAK: 0}  # for the results
     iter_agent_choice_prob=OrderedDict()
     converged=False
 
@@ -82,7 +85,7 @@ def run_scenario(cfg, area, scen, evaluation, log_f):
 
     iter_sum_sq_per_diff=[]
 
-    rejection_rate_dict = {}  # Ritun added Feb 14
+    rejection_rates_dict = {}  # Ritun added Feb 14
 
     last_fleetpy_wait_time = 0
     wait_times = None  # FleetPy's waiting times per period, from the previous iteration
@@ -90,12 +93,13 @@ def run_scenario(cfg, area, scen, evaluation, log_f):
 
     while converged==False:
         # Ritun added Feb 14
-        rejection_rate_dict[iteration] = rejection_rate
+        rejection_rates_dict[iteration] = rejection_rates
         window = config.PARAMETERS[gp.G_REJECTION_RATE_WINDOW]
-        if iteration >= window:  # the average rejection rate of the last <window> iterations
-            rejection_rate = sum(rejection_rate_dict[iteration - k] for k in range(1, window + 1)) / window
-        total_rejection_penalty = rejection_rate * cfg.micro_rejection_penalty
-        print(f"TOATL REJECTION PENALTY IS: {total_rejection_penalty}")
+        if iteration >= window:  # the average rejection rates of the last <window> iterations
+            rejection_rates = {g: sum(rejection_rates_dict[iteration - k][g] for k in range(1, window + 1)) / window
+                               for g in rejection_rates}
+        rejection_penalties = {g: rate * cfg.micro_rejection_penalty for g, rate in rejection_rates.items()}
+        print(f"REJECTION PENALTY PER MICROTRANSIT RIDE ($): {rejection_penalties}")
 
         print("iteration:",iteration)
         iter_agent_choice_prob[iteration]=OrderedDict()
@@ -115,7 +119,7 @@ def run_scenario(cfg, area, scen, evaluation, log_f):
         # write into FleetPy's demand input directly
         totals = run_iteration(cfg, area, scen, iteration=iteration, state=state, base=base,
                                iter_choice_prob=iter_agent_choice_prob[iteration],
-                               total_rejection_penalty=total_rejection_penalty, wait_times=wait_times,
+                               rejection_penalties=rejection_penalties, wait_times=wait_times,
                                fixed_paths=fixed_paths, fixed_off_period_paths=fixed_off_period_paths)
 
 
@@ -124,7 +128,7 @@ def run_scenario(cfg, area, scen, evaluation, log_f):
             # fixed), so the results are written after the first one, without FleetPy and the convergence test
             write_converged_results(cfg, area, scen, evaluation, state=state, base=base, totals=totals,
                                     iter_sum_sq_per_diff=iter_sum_sq_per_diff, last_fleetpy_wait_time=last_fleetpy_wait_time,
-                                    last_rejection_rate=last_rejection_rate)
+                                    last_rejection_rate=last_rejection_rate, last_rejection_rates=last_rejection_rates)
             break
 
         ####################
@@ -155,10 +159,11 @@ def run_scenario(cfg, area, scen, evaluation, log_f):
             if converged == True:
                 write_converged_results(cfg, area, scen, evaluation, state=state, base=base, totals=totals,
                                         iter_sum_sq_per_diff=iter_sum_sq_per_diff, last_fleetpy_wait_time=last_fleetpy_wait_time,
-                                        last_rejection_rate=last_rejection_rate)
+                                        last_rejection_rate=last_rejection_rate, last_rejection_rates=last_rejection_rates)
         if converged == False:
-            wait_times, rejection_rate, last_rejection_rate, last_fleetpy_wait_time = run_fleetpy_and_update_networks(
+            wait_times, rejection_rates, last_rejection_rate, last_fleetpy_wait_time = run_fleetpy_and_update_networks(
                 cfg, area, scen, cc=cc, log_level=log_level, log_f=log_f, iteration=iteration)
+            last_rejection_rates = rejection_rates
 
 
         iteration+=1

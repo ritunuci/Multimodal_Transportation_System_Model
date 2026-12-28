@@ -80,6 +80,7 @@ Paths are relative to the codebase root.
 | I-56 | FleetPy's many-to-one route search adds up the edge offsets of vehicles that share a road node, so it can leave a reachable vehicle out | Medium | Closed (2026-12-23; not fixed) | 2026-12-22 |
 | I-57 | Microtransit requests that FleetPy rejected still count as trips, users and fare revenue | High | Decision needed | 2026-12-23 |
 | I-58 | The rejection penalty was added twice per microtransit ride | High | Closed (2026-12-28) | 2026-12-28 |
+| I-59 | The rejection penalty used one rejection rate for the whole day | Medium | Closed (2026-12-28) | 2026-12-28 |
 
 ---
 
@@ -559,6 +560,9 @@ Paths are relative to the codebase root.
   Lemon Grove: median rejection rate 0.48 (0.04 to 0.80) over the 166 candidates of the local copy of optimizer run 1
   (`BO_analysis/BO_results_lemon_grove_run1/`), so its Pareto front can change. The logsum, mode shares, car miles and
   `M_trips` also include the rejected; the size of that effect was not estimated.
+- **State (2026-12-28):** the user keeps the rejection penalty as the link between mode choice and FleetPy's rejections; it is
+  now once per ride (I-58) and by peak / off-peak rate (I-59). The fares of rejected requests stay open. Proposal: count
+  peak fares x (1 - peak rejection rate) and off-peak fares x (1 - off-peak rate) as revenue; mode choice unchanged.
 - **To decide (user):**
   1. Is it intended that rejected requests pay? If not, recommended: revenue from served requests only. With
      `demand_upscaling` FleetPy also serves synthetic requests: use either the sample's own requests or a rate over all
@@ -567,6 +571,29 @@ Paths are relative to the codebase root.
   3. Whether Lemon Grove's optimizer run is repeated. Best decided before Downtown's reference point and optimizer run.
 
 ## Closed
+
+### I-59: The rejection penalty used one rejection rate for the whole day
+- **Status:** Closed (2026-12-28). **Severity:** Medium (it changes mode choice). **Found:** 2026-12-28 (discussion of I-57).
+- **What:** every traveler got the penalty of the all-day rejection rate, although it differs by period: Downtown, base
+  design, fleet 20: 3 % in the peak, 36 % off-peak, 25 % all day.
+- **Resolution (user's decision, 2026-12-28):** two rates, peak and off-peak (the area's `peak_periods`, as for the fare
+  factors), counted from FleetPy's `1_user-stats.csv` by request time (`microtransit.rejection_rates_peak_offpeak`). A
+  traveler gets the penalty of the period of departure. The first iteration's assumption (20 %) and the average over
+  `rejection_rate_window` iterations apply to each rate; a group without requests gets the all-day rate. New lines
+  `rejection_rate_peak` and `rejection_rate_offpeak` in the evaluation file and columns in the optimizer's tables;
+  `rejection_rate` is still all day. An optimizer run started before cannot be resumed with this code.
+- **Checks:** the two rates weighted by their requests give the all-day rate; each departure period got its own penalty in
+  every iteration (both areas); with the all-day rate for both groups, the main results of Lemon Grove's run before the
+  change again, to the last digit; base case unchanged; an `frt_only` run ends normally. Base design, 25 % file,
+  upscaling, seed 0:
+  | | Lemon Grove, fleet 7: daily rate | peak / off-peak | Downtown, fleet 10: daily rate | peak / off-peak |
+  |---|---|---|---|---|
+  | microtransit trips | 664 | 632 | 3,384 | 3,392 |
+  | rejection rate, all day | 0.057 | 0.035 | 0.573 | 0.566 |
+  | rejection rate, peak / off-peak | - | 0.043 / 0.029 | - | 0.323 / 0.660 |
+  | penalty in the last iteration, peak / off-peak | $0.17 / $0.17 | $0.13 / $0.09 | $1.72 / $1.72 | $0.97 / $1.98 |
+  | subsidy objective | -6,686 | -6,945 | +6,227 | +6,420 |
+  | logsum increase | 9,488 | 10,306 | 36,917 | 37,312 |
 
 ### I-58: The rejection penalty was added twice per microtransit ride
 - **Status:** Closed (2026-12-28). **Severity:** High (it changes mode choice and both objectives of the optimizer).

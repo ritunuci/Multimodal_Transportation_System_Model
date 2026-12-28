@@ -2644,6 +2644,24 @@ about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writ
 - Older results are with the penalty twice: Lemon Grove's optimizer run 1 and Downtown's settings checks, so also the worst
   cases behind the proposed reference points. Check Downtown's worst case again once I-57 is decided.
 
+## Rejection penalty by peak and off-peak rate (2026-12-28; I-59)
+
+- User's decision: the penalty uses the rejection rate of the traveler's own periods, peak or off-peak, not one rate for the
+  whole day. **Changes results** in both areas. How, and the checks: `docs/open_issues.md`, I-59. Code: `config.py`,
+  `microtransit.py`, `model.py`, `iteration.py`, `results.py`, and the optimizer's metric columns.
+- Both with the penalty once per ride (I-58); temporary copies, one run each:
+  | | Lemon Grove, fleet 7: daily rate | peak / off-peak | Downtown, fleet 10: daily rate | peak / off-peak |
+  |---|---|---|---|---|
+  | microtransit trips | 664 | 632 | 3,384 | 3,392 |
+  | rejection rate, all day | 0.057 | 0.035 | 0.573 | 0.566 |
+  | rejection rate, peak / off-peak | - | 0.043 / 0.029 | - | 0.323 / 0.660 |
+  | penalty in the last iteration, peak / off-peak | $0.17 / $0.17 | $0.13 / $0.09 | $1.72 / $1.72 | $0.97 / $1.98 |
+  | subsidy objective | -6,686 | -6,945 | +6,227 | +6,420 |
+  | logsum increase | 9,488 | 10,306 | 36,917 | 37,312 |
+- Still open (user, 2026-12-28): the fares of rejected requests (I-57), then Downtown's maximum fleet and reference point.
+- The optimizer's result tables have two new columns: a run started with older code cannot be resumed with this one. Do not
+  update a clone whose optimizer run may still need `--resume`.
+
 ## Continuing work in a fresh clone
 
 1. Clone: `git clone https://github.com/ritunuci/Multimodal_Transportation_System_Model` (for example in `D:\Ritun`).

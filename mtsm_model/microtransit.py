@@ -7,6 +7,7 @@ I-32, I-45), synthetic microtransit requests are added to FleetPy's demand file 
 requests per request, for a 25 % sample of the travelers).
 
 """
+import csv
 import os
 
 import pandas as pd
@@ -20,10 +21,28 @@ from mtsm_model import mtsm_global_parameters as gp
 from mtsm_model.helpers import synthetic_demand
 
 
+def rejection_rates_peak_offpeak(user_stats_file, daily_rate):
+    """{config.PEAK: rate, config.OFFPEAK: rate}: the share of FleetPy's requests without an offer, by the period of the
+    request time (since 2026-12-28, I-59). A group without requests gets the daily rate."""
+    requests, rejected = {config.PEAK: 0, config.OFFPEAK: 0}, {config.PEAK: 0, config.OFFPEAK: 0}
+    with open(user_stats_file, newline="") as f:
+        for row in csv.DictReader(f):
+            group = config.peak_or_offpeak(config.period_of(int(float(row["rq_time"]))))
+            requests[group] += 1
+            if len(row["offers"]) <= 2:  # no offer (as in update_network_files)
+                rejected[group] += 1
+    rates = {g: rejected[g] / requests[g] if requests[g] else float(daily_rate) for g in requests}
+    for g in requests:
+        print(f"FleetPy requests {g}: {requests[g]}, rejected {rejected[g]}, rejection rate {rates[g]}"
+              + ("" if requests[g] else " (no requests: the daily rate)"))
+    return rates
+
+
 def run_fleetpy_and_update_networks(cfg, area, scen, *, cc, log_level, log_f, iteration):
     """Run FleetPy (cc, sc: its constant and scenario configs), write the final super-networks with its waiting and
     travel times (update_network_files), and read its rejection rate and waiting time.
-    Returns wait_times (per period), rejection_rate, last_rejection_rate, last_fleetpy_wait_time.
+    Returns wait_times (per period), rejection_rates (config.PEAK / config.OFFPEAK, for the rejection penalty),
+    last_rejection_rate (all day), last_fleetpy_wait_time.
     area: scenarios.StudyArea, scen: scenarios.Scenario."""
     sc, repositioning, microtransit_run, headway = scen.sc, scen.repositioning, scen.microtransit_run, scen.headway
     virstop, M_operating_hrs, fleet_size = scen.virstop, scen.M_operating_hrs, scen.fleet_size
@@ -87,11 +106,13 @@ def run_fleetpy_and_update_networks(cfg, area, scen, *, cc, log_level, log_f, it
         "MoD_0"]
     per_created_offers = df_fleetpy.loc["% created offers"][
         "MoD_0"]
-    rejection_rate = (100 - per_created_offers) / 100
+    rejection_rate = (100 - per_created_offers) / 100  # all day
     last_rejection_rate = rejection_rate
+    rejection_rates = rejection_rates_peak_offpeak(os.path.join(Fleetpy_output_folder, "1_user-stats.csv"),
+                                                   rejection_rate)
     print(
         f"PER CREATED OFFERS:{per_created_offers}, AND REJECTION RATE:{rejection_rate}")
     last_fleetpy_wait_time = float(df_fleetpy.loc["waiting time"][
         "MoD_0"])
 
-    return wait_times, rejection_rate, last_rejection_rate, last_fleetpy_wait_time
+    return wait_times, rejection_rates, last_rejection_rate, last_fleetpy_wait_time

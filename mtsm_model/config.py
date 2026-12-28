@@ -254,6 +254,14 @@ def period_of(t):
     return PERIOD_ENDS[-1][0]
 
 
+PEAK, OFFPEAK = "peak", "offpeak"  # the two groups of periods with their own rejection rate (I-59, 2026-12-28)
+
+
+def peak_or_offpeak(period):
+    """PEAK for the study area's peak_periods (as for the fare factors), else OFFPEAK."""
+    return PEAK if period in PEAK_PERIODS else OFFPEAK
+
+
 # ---- parking: the charge per started interval ($); the car's parking cost rate x started intervals is in its
 # generalized cost (x bt_c_gas) and its out-of-pocket cost (choice.py). Until 2026-11-19 PARKING_FACTOR_PEAK (1) and
 # PARKING_FACTOR_OFFPEAK (0.5), in the generalized cost only ----

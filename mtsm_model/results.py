@@ -30,7 +30,8 @@ EVALUATION_FIELDNAMES = ["study_area","repositioning","microtransit",'hdwy (min)
                          "tt_mode_switch", "M_avg_wait_time (s)", "F_avg_wait_time (s)","avg_walk_time (s)","tt_walk_time (h)",
                          "car_VMT (mi)","M_VMT (mi)","M_PMT (mi)","M_PMT/M_VMT","F_VMT (mi)","F_PMT (mi)","F_PMT/F_VMT","tt_VMT (mi)",
                          "tt_walk_dist (mi)",  # until 2026-11-24 followed by wghted_acc_emp_5/10/15_min (accessibility, removed)
-                         "M_util_rate (%)","M_veh_occ","M_avg_speed (mph)","cnvrg (iter, sm_sq_per_diff)", "fleetpy_wait", "rejection_rate"]
+                         "M_util_rate (%)","M_veh_occ","M_avg_speed (mph)","cnvrg (iter, sm_sq_per_diff)", "fleetpy_wait", "rejection_rate",
+                         "rejection_rate_peak", "rejection_rate_offpeak"]  # the two since 2026-12-28 (I-59)
 
 # only with demand_upscaling (since 2026-11-25, I-32): the share of the travelers the run simulated; the other values
 # of the file are then scaled to all travelers
@@ -86,7 +87,7 @@ class EvaluationTable:
 
 
 def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals, iter_sum_sq_per_diff,
-                            last_fleetpy_wait_time, last_rejection_rate):
+                            last_fleetpy_wait_time, last_rejection_rate, last_rejection_rates):
     """Compute and write the results of the converged scenario (area: scenarios.StudyArea, scen:
     scenarios.Scenario). evaluation: the EvaluationTable of the study area.
     headway and microtransit_run are changed only inside this function (for the base case and "micro_only").
@@ -493,6 +494,7 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
                          "tt_VMT (mi)": off_micro_tt_VMT,"tt_walk_dist (mi)": base.off_micro_VMT_W,
                          "M_util_rate (%)": 0,
                          "M_veh_occ": 0,"M_avg_speed (mph)": 0,"cnvrg (iter, sm_sq_per_diff)": 0, "fleetpy_wait": 0, "rejection_rate": 0,
+                         "rejection_rate_peak": 0, "rejection_rate_offpeak": 0,
                          **sample_line})
 
     #calculate the turn-on micro transit scenario
@@ -582,6 +584,7 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
           "F_avg_wait_time (s)": avg_F_wait_time, "avg_walk_time (s)":avg_walk_time,"tt_walk_time (h)":total_walk_time/3600,
           "car_VMT (mi)":totals.VMT_auto,"M_VMT (mi)":total_vmt,"M_PMT (mi)":totals.VMT_M,"M_PMT/M_VMT":PMT_VMT_ratio_M,"F_VMT (mi)":transit_tt_VMT,"F_PMT (mi)":totals.VMT_F,"F_PMT/F_VMT":PMT_VMT_ratio_F,"tt_VMT (mi)":tt_VMT,"tt_walk_dist (mi)":totals.VMT_W,
             "M_util_rate (%)":util_rate,"M_veh_occ":veh_occ,"M_avg_speed (mph)":avg_speed_mph,"cnvrg (iter, sm_sq_per_diff)":iter_sum_sq_per_diff, "fleetpy_wait": last_fleetpy_wait_time, "rejection_rate": last_rejection_rate,
+            "rejection_rate_peak": last_rejection_rates[config.PEAK], "rejection_rate_offpeak": last_rejection_rates[config.OFFPEAK],
             **sample_line})
 
 
