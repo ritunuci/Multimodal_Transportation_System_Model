@@ -75,6 +75,10 @@ repository root:
 (the last command runs in `fleetpy/`). Without the build, a run with microtransit stops at its first FleetPy run with
 `No module named 'src.routing.cpp_router.PyNetwork'`.
 
+After a `git pull` that changes the router's sources, build it again: the HPC job file refuses to start a new run while
+a source file is newer than the built router. Before 2026-12-29 (I-60) the router gave travel times of 0 on Linux once
+FleetPy loaded the travel times of a period; build it again in a clone that has an older build.
+
 - **Windows:** needs Microsoft's C++ compiler (Visual Studio or its Build Tools, "Desktop development with C++"); the
   build finds it by itself. Here: Visual Studio 2015; it prints a few warnings and writes
   `PyNetwork.cp310-win_amd64.pyd`.
@@ -122,6 +126,8 @@ must cover gurobipy 12) or an academic WLS license from gurobi.com (its `gurobi.
 On this PC (2026-12-16) the evaluation file gave, column `FRT_only`: car 0.70866, FRT 0.00325, walk only 0.28809;
 column `FRT_and_micro`: car 0.69776, FRT 0.00593, walk only 0.28140, microtransit 0.01482. `FRT_only` should be the
 same; `FRT_and_micro` can differ in the last digits on another OS / CPU (`docs/progress.md`).
+If `FRT_and_micro` is far off (for example `M_trips` 220, or `detour_ratio inf` in the run's output), the C++ router
+is probably built from sources before 2026-12-29 (I-60): build it again.
 Since 2026-12-28 (rejection penalty, I-58 and I-59) `FRT_and_micro` gives here: `car_users` 29212, `M_trips` 632,
 `F_trips` 244, `rejection_rate` 0.0348, `tot_sub ($)` 8956.99, `tt_mob_lgsm_inc_with_micro` 10306.39; `FRT_only` as above.
 

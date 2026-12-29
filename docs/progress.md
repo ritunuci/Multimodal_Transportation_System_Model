@@ -2695,6 +2695,18 @@ about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writ
 - Counting only served fares would shrink the advantage, not remove it (estimate): the logsum gain of rejected
   travelers is a separate part. No code changed; the fare correction stays held (user).
 
+## HPC3: C++ router fixed for Linux (2026-12-29; I-60)
+
+- HPC3 steps of the user: `git pull` to `d2aa5b8`, router built (GCC 11.5; `PyNetwork.cpython-310-x86_64-linux-gnu.so`,
+  `router ok`). The test run did not match: `M_trips` 220 against 632, `detour_ratio inf`.
+- Cause: the router's CSV readers kept the `\r` of CRLF lines on Linux, so the time-dependent travel times
+  (`edges_td_att.csv`, column `edge_tt`) were not read: all 0. Fix in `fleetpy/src/routing/cpp_router/Network.cpp`
+  (`fleetpy/LOCAL_CHANGES.md`); checks and numbers in `docs/open_issues.md`, I-60. No results change on Windows.
+- `Bayesian_optimization_HPC.sub`: a new run stops when a router source file is newer than the built router (tested
+  with stand-in files: built after the sources passes, a later `Network.cpp` stops, after the build passes).
+- Next on HPC3: pull, build the router again, the test run again (expected values in `env/README.md`), then the two
+  short optimizer runs.
+
 ## Continuing work in a fresh clone
 
 1. Clone: `git clone https://github.com/ritunuci/Multimodal_Transportation_System_Model` (for example in `D:\Ritun`).

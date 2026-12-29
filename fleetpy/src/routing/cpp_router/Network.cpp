@@ -15,7 +15,13 @@ using namespace std;
 
 template <class Container>
 void split(const std::string& str, Container& cont, char delim = ' '){
-    stringstream ss(str);
+    // MTSM 2026-12-29: a CRLF file read on Linux keeps the '\r' at the end of each line (Windows' text mode removes
+    // it), so the header of the last column was not found (edge_tt of edges_td_att.csv: all travel times unset)
+    string line = str;
+    if (!line.empty() && line.back() == '\r') {
+        line.pop_back();
+    }
+    stringstream ss(line);
     string token;
     while (std::getline(ss, token, delim)) {
         cont.push_back(token);

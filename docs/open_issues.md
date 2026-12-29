@@ -81,6 +81,7 @@ Paths are relative to the codebase root.
 | I-57 | Microtransit requests that FleetPy rejected still count as trips, users and fare revenue | High | Decision needed | 2026-12-23 |
 | I-58 | The rejection penalty was added twice per microtransit ride | High | Closed (2026-12-28) | 2026-12-28 |
 | I-59 | The rejection penalty used one rejection rate for the whole day | Medium | Closed (2026-12-28) | 2026-12-28 |
+| I-60 | FleetPy's C++ router on Linux: travel times 0 after the first travel-time file (CRLF) | High | Closed (2026-12-29) | 2026-12-29 |
 
 ---
 
@@ -595,6 +596,26 @@ Paths are relative to the codebase root.
   3. (Decided 2026-12-28: yes, after all the fixes.) Whether Lemon Grove's optimizer run is repeated. Best decided before Downtown's reference point and optimizer run.
 
 ## Closed
+
+### I-60: FleetPy's C++ router on Linux: travel times 0 after the first travel-time file (CRLF)
+- **Status:** Closed (2026-12-29). **Severity:** High (every FleetPy result on HPC3 with the C++ router). **Found:**
+  2026-12-29 (HPC3 test run before the optimizer runs).
+- **What:** the router's CSV readers (`fleetpy/src/routing/cpp_router/Network.cpp`) read the files line by line. The
+  data files are CRLF; on Windows the reading removes the `\r`, on Linux it stays at the end of each line, so the header
+  of the last column was not found. In `edges_td_att.csv` that is `edge_tt`: as soon as FleetPy loaded the first period's
+  travel times, every edge got an unset travel time (0 here). `base/edges.csv` was read correctly (its last column,
+  `source_edge_id`, is not used); in `base/nodes.csv` the last column `pos_y` was not read (not used for routing).
+- **Evidence:** HPC3, Lemon Grove 25 % base file (fleet 7): `detour_ratio inf` in every period (direct travel times 0),
+  668 of 1,288 requests served in iteration 0 (here 867), converged after 3 iterations in 2 min; `FRT_and_micro`
+  `M_trips` 220, `tot_sub` 13,445.85, logsum 2,633.62 (here 632, 8,956.99, 10,306.39). `FRT_only` (no FleetPy) the same
+  as here. Here, with the router built to read the files in binary mode, as on Linux: travel times correct on the
+  base network, all 0 after `updateEdgeTravelTimes`.
+- **Resolution:** `split` in `Network.cpp` drops a trailing `\r` (`fleetpy/LOCAL_CHANGES.md`). Checks: 300 trips, base
+  network and two periods, one-to-one and one-to-many: the fixed router reading in binary mode and the fixed router
+  built normally give the same travel times and distances as the router before, to the last digit; the Lemon Grove case
+  above gives the same evaluation file as before the fix. The job file now refuses to start when a source file of the
+  router is newer than its build. Not affected: Lemon Grove's optimizer run 1 on HPC3 (Python router; the C++ router
+  since 2026-12-23).
 
 ### I-59: The rejection penalty used one rejection rate for the whole day
 - **Status:** Closed (2026-12-28). **Severity:** Medium (it changes mode choice). **Found:** 2026-12-28 (discussion of I-57).

@@ -120,6 +120,12 @@ else
     test -f "$SOURCE_DIR/$BASE_CONFIG" || fail "no base file for area $AREA: $SOURCE_DIR/$BASE_CONFIG"
     compgen -G "$SOURCE_DIR/fleetpy/src/routing/cpp_router/PyNetwork*.so" >/dev/null \
         || fail "FleetPy's C++ router is not built in $SOURCE_DIR (env/README.md)"
+    router_dir="$SOURCE_DIR/fleetpy/src/routing/cpp_router"
+    for so in "$router_dir"/PyNetwork*.so; do
+        newer=$(find "$router_dir" -maxdepth 1 \( -name '*.cpp' -o -name '*.h' -o -name '*.pyx' -o -name '*.pxd' \) \
+                ! -name PyNetwork.cpp -newer "$so" -printf '%f ')
+        [[ -z "$newer" ]] || fail "FleetPy's C++ router is older than its sources ($newer); build it again (env/README.md)"
+    done
     echo "[$(date -Is)] New run; copying the project from $SOURCE_DIR to $CODE_DIR"
     git -C "$SOURCE_DIR" log -1 --format='%H %s' > "$RUN_DIR/code_version.txt" 2>/dev/null || echo '?' > "$RUN_DIR/code_version.txt"
     changes=$(git -C "$SOURCE_DIR" status --porcelain --untracked-files=no 2>/dev/null || true)
