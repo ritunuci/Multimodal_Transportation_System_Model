@@ -138,7 +138,11 @@ jobs), from the clone, after the build and the test run:
     sbatch --time=06:00:00 Bayesian_optimization_HPC.sub lemon_grove test2 --sobol 2 --iterations 1
     squeue -u $USER
 
-Both should end with `Job ending with status 0` in `slurm-TRA-BO-<jobid>.out`, and
-`BO_runs/lemon_grove_test1/results/per_call_results.csv` should have 3 candidates; the first two lines are the same in
-both runs (the Sobol candidates are seeded, the BO candidate is not). Then `seff <jobid>` for the memory, submit
-`lemon_grove test1` again with `--iterations 2` to see it continue, and delete the two test folders.
+Both should end with `Job ending with status 0` in `~/slurm-TRA-BO-<jobid>.out` (the job's log is in the home folder;
+errors and warnings in `~/slurm-TRA-BO-<jobid>.err`), and
+`/dfs6b/pub/rituns/TRA_fare_paper/BO_runs/lemon_grove_test1/results/per_call_results.csv` (`../BO_runs/` from the
+clone) should have 3 candidates; the first two lines are the same in both runs (the Sobol candidates are seeded, the BO
+candidate is not). Then `seff <jobid>` for the memory, submit `lemon_grove test1` again with `--time=02:00:00
+--iterations 2` to see it continue (without `--time` the job asks for the job file's 12 days), and delete the two test
+folders.
+Done on HPC3 on 2026-12-29: `docs/progress.md`, "HPC3: C++ router fixed for Linux".

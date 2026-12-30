@@ -2704,8 +2704,20 @@ about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writ
   (`fleetpy/LOCAL_CHANGES.md`); checks and numbers in `docs/open_issues.md`, I-60. No results change on Windows.
 - `Bayesian_optimization_HPC.sub`: a new run stops when a router source file is newer than the built router (tested
   with stand-in files: built after the sources passes, a later `Network.cpp` stops, after the build passes).
-- Next on HPC3: pull, build the router again, the test run again (expected values in `env/README.md`), then the two
-  short optimizer runs.
+- HPC3 after the fix (user, 2026-12-29; `ec704f4`): the router built again in `TRA_fare_paper` (a first try in the
+  `base` environment on the login node, Python 3.9 and an older numpy, did not compile; nothing changed). Test run: the
+  evaluation file the same as here to the last digit (`M_trips` 632, `tot_sub` 8956.985649390566, logsum
+  10306.38833820514; `FRT_only` the same too).
+- Optimizer test on HPC3: `lemon_grove test1` and `test2`, `--sobol 2 --iterations 1`, at the same time (17:51-18:03 and
+  17:53-18:04, so the two Gurobi sessions ran at once without a license error). Both `Job ending with status 0`, 3
+  candidates each, the two Sobol rows the same in both runs to the last digit, the BO candidates different (not
+  seeded); `code_version.txt` `ec704f4`. 11-12 min per job (about 3 min per model run), memory 1.0-1.4 GB of 16 GB
+  (`seff`; Downtown not measured yet, so 16 GB kept). Logs: `~/slurm-TRA-BO-<jobid>.out` and `.err` (only Ax's
+  "Column reason missing" warning).
+- Continuing a finished run on HPC3: `test1 --time=02:00:00 --iterations 2` (job 61031762): "Continuing with the run's
+  own code" (`ec704f4`), "Continuing the results", status 0, one more candidate (4 in all), 3.5 min. All HPC3 tests of
+  `env/README.md` are done; the full runs wait for the user's decisions (I-57, then Downtown's maximum fleet and reference
+  points).
 
 ## Continuing work in a fresh clone
 
