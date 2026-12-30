@@ -331,6 +331,7 @@ run_examples_new_parking.py   config.read_run_config(), config.check_run_config(
 | `trip_legs.py` | Splitting a path into walk, microtransit and FRT legs |
 | `microtransit.py` | Running FleetPy (through `helpers/fleetpy_runner.py`), with synthetic requests when `demand_upscaling` is on, and updating the super-networks with its results |
 | `results.py` | The results of a converged scenario: costs, subsidies, individual results, evaluation file |
+| `rejected.py` | With `rejected_to_base_choice` (I-57): the travelers whose request FleetPy rejected in a final FleetPy run take their base-case choice |
 
 The helpers these modules call are in `mtsm_model/helpers/` (moved from the repository root on 2026-11-10; imported
 as `from mtsm_model.helpers import network_algorithms as n_a`, ...):

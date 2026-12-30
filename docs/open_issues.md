@@ -78,15 +78,26 @@ Paths are relative to the codebase root.
 | I-54 | FRT alone (without microtransit) could not be run as a scenario of its own; only as the base case of a `micro` run | Low | Closed (2026-12-05) | 2026-12-05 |
 | I-55 | The base column's `F_mode_share` counted FRT rides, the scenario column's FRT users | Low | Closed (2026-12-05) | 2026-12-05 |
 | I-56 | FleetPy's many-to-one route search adds up the edge offsets of vehicles that share a road node, so it can leave a reachable vehicle out | Medium | Closed (2026-12-23; not fixed) | 2026-12-22 |
-| I-57 | Microtransit requests that FleetPy rejected still count as trips, users and fare revenue | High | Decision needed | 2026-12-23 |
+| I-57 | Microtransit requests that FleetPy rejected still count as trips, users and fare revenue | High | Closed (2026-12-30) | 2026-12-23 |
 | I-58 | The rejection penalty was added twice per microtransit ride | High | Closed (2026-12-28) | 2026-12-28 |
 | I-59 | The rejection penalty used one rejection rate for the whole day | Medium | Closed (2026-12-28) | 2026-12-28 |
 | I-60 | FleetPy's C++ router on Linux: travel times 0 after the first travel-time file (CRLF) | High | Closed (2026-12-29) | 2026-12-29 |
 | I-61 | Lemon Grove does not converge with the wait limit of 1800 s: microtransit demand swings between iterations | High | Closed (2026-12-30) | 2026-12-29 |
+| I-62 | The FRT link ridership files add up the iterations instead of describing the final choices | Low | Open | 2026-12-30 |
 
 ---
 
 ## Open
+
+### I-62: The FRT link ridership files add up the iterations instead of describing the final choices
+- **Status:** Open. **Severity:** Low (output files only; no objective or evaluation value uses them). **Found:**
+  2026-12-30 (while building I-57).
+- **What:** `iteration.py` adds a traveler's FRT links to `transit_link_vmt` / `transit_link_pax` only in an
+  iteration where the traveler chooses transit anew (`change_mode` True), and the dicts are made once per study area
+  (`scenarios.py`: "summed over the scenarios' iterations"). The files `<area>_micro_..._transit_edges_rders.csv`
+  therefore add up the iterations' new transit choices; a traveler who keeps the choice is not added again. Since
+  I-57 the rejected travelers' fallback is not in them either. The base case's file (iteration 0 only) is right.
+- **Fix (proposal):** build the file from the final state (each transit traveler's FRT links of the final path).
 
 ### I-25: Turn on the transfer penalty (`enable_num_transfer_penalty`) with a new reference
 - **Status:** In progress (turned on on the branch `TRA_resubmission` on 2026-11-26; closes with the branch's new
@@ -536,8 +547,11 @@ Paths are relative to the codebase root.
 - **To do:** find how a mode switch is counted and why it falls in sample runs, e.g. by repeating the 25 % run
   with I-51's fixed draws, if that is done.
 
+## Closed
+
 ### I-57: Microtransit requests that FleetPy rejected still count as trips, users and fare revenue
-- **Status:** Decision needed. **Severity:** High (the subsidy objective, so the optimizer's results in both areas).
+- **Status:** Closed (2026-12-30; rejected travelers take their base-case choice, `rejected_to_base_choice`).
+  **Severity:** High (the subsidy objective, so the optimizer's results in both areas).
   **Found:** 2026-12-23 (Downtown's fleet 20 worst-case runs; opened at the user's request).
 - **What:** a traveler who chooses transit with a microtransit leg pays its fare when the choice is made
   (`mtsm_model/iteration.py`, `agent_op_cost_Micro` line 246, `num_M_trips` line 261), before FleetPy runs. FleetPy's
@@ -595,8 +609,29 @@ Paths are relative to the codebase root.
      requests (per period, since the fares differ by period).
   2. What a rejected traveler does (car, walk, FRT) and whether the logsum gain stays: a larger modelling choice.
   3. (Decided 2026-12-28: yes, after all the fixes.) Whether Lemon Grove's optimizer run is repeated. Best decided before Downtown's reference point and optimizer run.
-
-## Closed
+- **Decision (user, 2026-12-30):** (1) count only the fares of served requests; (2) a rejected traveler keeps the
+  base case's choice (car, or walk + FRT at the base headway and the base fare, as computed in iteration 0; a traveler
+  without a car has transit there), with a logsum gain of 0; decided by FleetPy's final run only, not inside the
+  iterations.
+- **Change (2026-12-30):** model file switch `rejected_to_base_choice` (True in the three tracked model files;
+  `mtsm_model/rejected.py`). After the last iteration (convergence or `maximum_iteration`) `model.py` runs FleetPy once
+  more, on that iteration's demand (until now the results used FleetPy's run of the iteration before). A traveler is
+  rejected if one of its FleetPy requests got no offer or was not simulated (`TravelerState.fleetpy_request_owner`,
+  filled where `iteration.py` writes FleetPy's demand; the synthetic requests are not travelers). Such a traveler
+  takes the base case's values (`BaseCase`, now also per traveler: FRT legs, FRT miles, FRT fare, FRT in-vehicle
+  time, walk only): mode, trips, fares, times, miles, generalized cost; logsum gain 0, no mode switch. Every total of
+  the evaluation file follows (counts, shares, revenues, subsidies, costs, logsum, waits, miles); FleetPy's values come
+  from the final run. New evaluation lines `rejected_travelers` and `rejected_M_trips` (scaled), new column `rejected`
+  in the individual results; `M_trips` and `M_revenue` are now those of the served travelers. The mode choice (the
+  rejection penalty) and the iterations are unchanged. With the switch False the outputs are byte-identical to
+  `641a49c` (Lemon Grove base design: evaluation, both individual results and both ridership files). Not changed:
+  the FRT link ridership files (I-62).
+- **Effect, base designs (fleet 7):** Lemon Grove rejects nobody: the same values (and two new lines 0). Downtown:
+  226 of 498 microtransit travelers of the sample rejected (904 of all travelers; 211 to transit, mostly walk only,
+  15 to car); `M_trips` 1,992 -> 1,088, `M_revenue` 13,282 -> 8,004, `tot_sub` 1,922.07 -> 7,060.08, logsum increase
+  22,443 -> 20,167. Checks: rejected travelers x 4 and their requests equal FleetPy's rejected sample requests; every
+  rejected row equals its base-case row; car users, transit revenue, logsum and `tot_sub` equal the sums of the
+  individual results. Run time: one more FleetPy run (Lemon Grove +~15 s, Downtown +~1 min at fleet 7).
 
 ### I-61: Lemon Grove does not converge with the wait limit of 1800 s: microtransit demand swings between iterations
 - **Status:** Closed (2026-12-30; wait limit 1500 s and `maximum_iteration` 20, user). **Severity:** High (the

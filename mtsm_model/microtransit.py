@@ -38,6 +38,12 @@ def rejection_rates_peak_offpeak(user_stats_file, daily_rate):
     return rates
 
 
+def fleetpy_user_stats_file(repositioning):
+    """FleetPy's per-request results (1_user-stats.csv) of the last FleetPy run (since 2026-12-30, I-57)."""
+    name = "example_pool_repo_AM_sc_1" if repositioning == True else "example_pool_irsonly_sc_1"
+    return os.path.join(mtsm.FLEETPY_RESULTS_DIR, name, "1_user-stats.csv")
+
+
 def run_fleetpy_and_update_networks(cfg, area, scen, *, cc, log_level, log_f, iteration):
     """Run FleetPy (cc, sc: its constant and scenario configs), write the final super-networks with its waiting and
     travel times (update_network_files), and read its rejection rate and waiting time.

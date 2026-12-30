@@ -67,6 +67,7 @@ def run_iteration(cfg, area, scen, *, iteration, state, base, iter_choice_prob, 
             writer_M.writeheader()
 
             M_rq_id_list = []
+            state.fleetpy_request_owner.clear()  # this iteration's FleetPy requests (since 2026-12-30, I-57)
             for agent in agent_list_:
                 change_mode=True  #change_mode is True, unless the probability difference is smaller than MODE_CHANGE_THRESHOLD
 
@@ -154,6 +155,12 @@ def run_iteration(cfg, area, scen, *, iteration, state, base, iter_choice_prob, 
                     base.off_micro_ag_VMT_W[rq_id] = 0
                     base.off_micro_agent_F_tot_wait_time[rq_id] = 0
                     base.off_micro_agent_tot_walk_time[rq_id] = 0
+                    # for the fallback of rejected travelers (rejected.apply_base_choice; since 2026-12-30, I-57)
+                    base.off_micro_ag_num_F_trips[rq_id] = 0
+                    base.off_micro_ag_VMT_F[rq_id] = 0
+                    base.off_micro_ag_walk_only[rq_id] = False
+                    base.off_micro_agent_F_fare[rq_id] = 0
+                    base.off_micro_ag_F_travel_time[rq_id] = 0
 
                     base.off_micro_agent_ran_num[rq_id]=ran_num
                     if ran_num < prob_T_no_micro:
@@ -168,6 +175,10 @@ def run_iteration(cfg, area, scen, *, iteration, state, base, iter_choice_prob, 
                         base.off_micro_agent_parking_cost[rq_id] = 0.0
                         legs_F = trip_legs.split_time_path(frt.time_path_all_[1:-1], rq_time, iteration)
                         base.off_micro_F_trips += len(legs_F.F_legs)
+                        base.off_micro_ag_num_F_trips[rq_id] = len(legs_F.F_legs)
+                        base.off_micro_ag_F_travel_time[rq_id] = sum(legs_F.F_travel)
+                        base.off_micro_ag_walk_only[rq_id] = legs_F.walk_only
+                        base.off_micro_agent_F_fare[rq_id] = costs.agent_op_cost_F
                         for F_wait_time in legs_F.F_wait:
                             base.off_micro_agent_F_tot_wait_time[rq_id] += F_wait_time
                         for walk_time in legs_F.walk:
@@ -179,6 +190,7 @@ def run_iteration(cfg, area, scen, *, iteration, state, base, iter_choice_prob, 
                         dist_legs_F = trip_legs.split_dist_path(frt.dist_path_all_[1:-1], micro.dist_path_all_[0])
                         for (pre_node, node, miles) in dist_legs_F.F_links:
                             base.off_micro_VMT_F += miles
+                            base.off_micro_ag_VMT_F[rq_id] += miles
                             off_micro_transit_link_vmt[time_period][(pre_node, node)] += miles
                             off_micro_transit_link_pax[time_period][(pre_node, node)] += 1
                         for miles in dist_legs_F.W_links:
@@ -257,6 +269,7 @@ def run_iteration(cfg, area, scen, *, iteration, state, base, iter_choice_prob, 
                             except:
                                 raise Exception("M_origin_node",M_origin_node,"M_dest_node",M_dest_node,"trimmed_transit_time_path",micro.time_path_all_[1:-1])
                             M_rq_id_list.append(rq_id_fleetpy)
+                            state.fleetpy_request_owner[rq_id_fleetpy] = rq_id
                             #document the previous iteration microtransit information
                             #rq_time, start, end, request_id
                             state.pre_iter_M_info[rq_id].append((request_time,MicroTransitNodes[M_origin_node],MicroTransitNodes[M_dest_node],rq_id_fleetpy))
@@ -353,6 +366,7 @@ def run_iteration(cfg, area, scen, *, iteration, state, base, iter_choice_prob, 
                             rq_id_fleetpy = trip_legs.free_request_id(pre_iter_request_id, M_rq_id_list)
                             writer_M.writerow({'rq_time': pre_iter_rq_time,'start': pre_iter_start,'end': pre_iter_end,'request_id':rq_id_fleetpy})
                             M_rq_id_list.append(rq_id_fleetpy)
+                            state.fleetpy_request_owner[rq_id_fleetpy] = rq_id
 
 
                             # Ritun added: March 2nd, 2026

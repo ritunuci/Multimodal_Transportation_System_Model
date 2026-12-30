@@ -2767,6 +2767,58 @@ about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writ
   `mtsm_data/lemon_grove/optimizer_settings.csv`). Its reference point (-18,000) predates it and the new settings: fleet
   10 at the base fares already gives `tot_sub` 15,454.78, so the worst case has to be run again (fleet 12).
 
+## Worst cases under the new settings (2026-12-30; before I-57; reference points not decided)
+
+- Settings of `641a49c` (wait 1500 s, detour 50 %, penalty $10, 20 iterations; fares of rejected requests still
+  counted, I-57). 25 % file, seed 0, C++ router; headway 10, start fare 0, peak factor 1, `micro2fixed` 0. Lemon
+  Grove in the repository one after another, Downtown at the same time in a clone. Subsidy objective =
+  -(`tot_sub` - base `tot_sub`) (base: Lemon Grove 2,012.02, Downtown 3,836.71).
+  | run | fleet | micro fare | FRT fare | iterations | subsidy objective | logsum increase | rejection (peak / off-peak) | run |
+  |---|---|---|---|---|---|---|---|---|
+  | Lemon Grove a | 12 | $0.50/mile | $1 | 19, converged | -22,479 | 9,179 | 0.114 (0.137 / 0.095) | 17 min |
+  | Lemon Grove e | 12 | $0.50/mile | $5 | 17, converged | -22,575 | 7,883 | 0.109 (0.149 / 0.073) | 16 min |
+  | Lemon Grove b | 12 | $0.50 flat | $1 | 20, **not converged** | **-22,715** | 9,605 | 0.087 (0.151 / 0.024) | 18 min |
+  | Downtown e | 20 | $0.50/mile | $5 | 7, converged | **-33,425** | 20,121 | 0.553 (0.546 / 0.557) | 53 min |
+  Lemon Grove's demand swings longest at these low fares (requests 600-5,700 in the first iterations); b passed the
+  test once, at iteration 20. Downtown e: 7,636 requests from iteration 2 on (2026-12-23, old settings: -34,385).
+- Not run here: the worst-logsum corner (fleet 2, high fares, headway 30); run after I-57, next section.
+
+## Rejected travelers take their base-case choice (2026-12-30; I-57 closed)
+
+- User's decision (I-57): after the loop has converged (or stopped at `maximum_iteration`), FleetPy runs **once more**
+  on the last iteration's demand; every traveler with a request it rejects (or does not simulate) takes the
+  **base-case choice** stored in iteration 0: car, or walk + FRT at the base headway and the base fare
+  (`BASE_FRT_HEADWAY`, `BASE_FRT_FARE`). Logsum gain 0, no microtransit fare, wait or VMT; carless travelers fall back
+  to transit. Only the results are changed, not the loop (the penalty stays as it is).
+- Switch `rejected_to_base_choice` (True in `mtsm_constant_configurations.csv` and both `bo_base_config_*_25pct.csv`;
+  False = as before); code in `mtsm_model/rejected.py`, called from `model.py`; the base case now also stores each
+  traveler's FRT trips, VMT, fare, travel time and walk-only flag (`state.py`, `iteration.py`). New lines
+  `rejected_travelers` and `rejected_M_trips` in the evaluation file (scaled up) and a `rejected` column in the
+  individual results; the optimizer reads them as optional metrics. Manifests rewritten; `check_inputs.py`: all
+  frozen inputs match.
+- Checks: switch off gives the same evaluation, individual results and ridership files as `641a49c`, byte for byte
+  (Lemon Grove base). Switch on, Lemon Grove base: 0 rejected, only the two new lines. Downtown base: 226 of 498
+  sample travelers rejected (211 back to transit, 15 to car); every rejected row equals its base row; served +
+  rejected requests = FleetPy's sample requests; car users, revenue, logsum and `tot_sub` add up from the individual
+  results. Downtown base: microtransit trips 1,992 -> 1,088, `tot_sub` 1,922.07 -> 7,060.08, logsum 22,443 -> 20,167.
+- I-62 logged: the FRT link ridership files add up the iterations (not changed here).
+- Worst cases again with the switch on (same designs and settings as the section above; the rejection rates and
+  iteration paths are the same as there, as the last FleetPy run had the same demand as the one before it).
+  Worst-logsum corner `logsum2`: fleet 2, headway 30, FRT fare $5, $5/mile, start fare $3, peak factor 4,
+  `micro2fixed` 1.
+  | run | iterations | rejected travelers (sample) | microtransit trips | subsidy objective | logsum increase | run |
+  |---|---|---|---|---|---|---|
+  | Lemon Grove a12 | 19, converged | 51 of 380 | 1,520 -> 1,316 | -22,479 -> -22,585 | 9,179 -> 9,030 | 18 min |
+  | Lemon Grove e12 | 17, converged | 48 of 389 | 1,556 -> 1,364 | -22,575 -> -22,629 | 7,883 -> 7,544 | 17 min |
+  | Lemon Grove b12 | 20, not converged | 34 of 360 | 1,440 -> 1,304 | -22,715 -> **-22,743** | 9,605 -> 9,430 | 19 min |
+  | Lemon Grove logsum2 | 9, converged | 9 of 54 | 180 | -168 | **1,631** | 3 min |
+  | Downtown e20 | 7, converged | 1,061 of 1,909 | 7,636 -> 3,392 | -33,425 -> **-34,117** | 20,121 -> 17,308 | 58 min |
+  | Downtown logsum2 | 7, converged | 339 of 417 | 312 | +663 | **-2,193** | 5 min |
+  Downtown logsum2's logsum increase is **below 0**: the headway 30 and the $5 FRT fare cost the FRT riders more than
+  the few served microtransit riders gain (rejected travelers count 0, at the base FRT service). With the logsum
+  reference point 0 such designs add nothing to the hypervolume. Reference points not entered yet (proposed: Lemon
+  Grove subsidy -30,000, Downtown -45,000; logsum 0 or, for Downtown, -3,000).
+
 ## Continuing work in a fresh clone
 
 1. Clone: `git clone https://github.com/ritunuci/Multimodal_Transportation_System_Model` (for example in `D:\Ritun`).

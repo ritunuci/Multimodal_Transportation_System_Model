@@ -395,6 +395,9 @@ if not INITIAL_DETOUR_FACTOR > 0:
 # the transit path search: True compiled with Numba, False the Python reference (network_algorithms.transit_search;
 # since 2026-12-07)
 NUMBA_PATH_SEARCH = PARAMETERS[gp.G_NUMBA_PATH_SEARCH]
+# the travelers whose microtransit request FleetPy rejected in a final run take their base-case choice (since
+# 2026-12-30, I-57; mtsm_model/rejected.py)
+REJECTED_TO_BASE_CHOICE = PARAMETERS[gp.G_REJECTED_TO_BASE_CHOICE]
 
 
 def scale_up(x):

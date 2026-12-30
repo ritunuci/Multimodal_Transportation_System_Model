@@ -17,6 +17,7 @@ convergence_gap,0.01,convergence threshold
 mode_change_threshold,0.05,keep the previous mode if the transit probability changes by at most this
 aggregation,whole_region,how FleetPy's waiting times update the network: whole_region or census_track
 rejection_rate_window,3,from this iteration on the rejection rate is the average of this many previous iterations
+rejected_to_base_choice,True,True = after the last iteration FleetPy runs once more on its demand and the travelers whose request it rejected take their base-case choice (car or walk + FRT at the base headway and fare; logsum gain 0; mtsm_model/rejected.py; I-57 since 2026-12-30); False = every microtransit traveler keeps the choice and pays the fares (as before)
 enable_num_transfer_penalty,True,True = the path search adds bt_f_trfer per transfer (each transit boarding after the first; a route change at a shared stop); False on main; True on the branch TRA_resubmission since 2026-11-26 (I-25)
 numba_path_search,True,True = the transit path search runs compiled with Numba (mtsm_model/helpers/transit_search_nb.py; about 13x faster; the same results); False = the Python reference (network_algorithms.transit_label_search); after a change of the fare rules use False until the compiled version has the same change and tools/check_transit_search.py passes (README.md; since 2026-12-07)
 default_micro_wait_time,180,microtransit waiting time of a period without served requests (s)

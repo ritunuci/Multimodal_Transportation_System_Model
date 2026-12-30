@@ -41,6 +41,12 @@ class BaseCase:
     off_micro_c_tt_travel_time: OrderedDict = _od()  # not filled
     off_micro_f_tt_travel_time: OrderedDict = _od()  # not filled
     off_micro_ag_VMT_W: OrderedDict = _od()  # walk miles
+    # per traveler for the fallback of rejected travelers (rejected.apply_base_choice; since 2026-12-30, I-57)
+    off_micro_ag_num_F_trips: OrderedDict = _od()  # FRT trip legs
+    off_micro_ag_VMT_F: OrderedDict = _od()  # FRT passenger miles
+    off_micro_ag_walk_only: OrderedDict = _od()  # the transit path is walk only
+    off_micro_agent_F_fare: OrderedDict = _od()  # FRT fare (base fare; 0 for car)
+    off_micro_ag_F_travel_time: OrderedDict = _od()  # FRT in-vehicle time (s)
 
 
 @dataclass
@@ -93,6 +99,11 @@ class TravelerState:
     agent_income: OrderedDict = _od()
     agent_transit_15min_acc: OrderedDict = _od()  # None (written empty) if the demand file has no such column
     agent_auto_available: OrderedDict = _od()  # False: no car (2026-11-24); True for all without the demand column
+
+    # since 2026-12-30 (I-57): {FleetPy request id: traveler rq_id} of the current iteration's FleetPy demand file, and
+    # 1 for a traveler whose request FleetPy rejected in the final run (rejected.apply_base_choice)
+    fleetpy_request_owner: dict = field(default_factory=dict)
+    agent_rejected: OrderedDict = _od()
 
 
 @dataclass

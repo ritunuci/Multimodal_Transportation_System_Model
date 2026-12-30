@@ -54,6 +54,10 @@ G_CONVERGENCE_GAP = "convergence_gap"  # CONVERGENCE_GAP
 G_MODE_CHANGE_THRESHOLD = "mode_change_threshold"  # MODE_CHANGE_THRESHOLD
 G_AGGREGATION = "aggregation"  # AGGREGATION
 G_REJECTION_RATE_WINDOW = "rejection_rate_window"  # model.py: average of the last 3 iterations from iteration 3
+# True (since 2026-12-30, I-57): after the last iteration FleetPy runs once more on its demand, and the travelers whose
+# request it rejected take their base-case choice (mtsm_model/rejected.py); False: the results count every
+# microtransit traveler's choice, fares and logsum gain (as until 2026-12-30)
+G_REJECTED_TO_BASE_CHOICE = "rejected_to_base_choice"
 
 # ---- time periods of the study area (area file, since 2026-11-24; docs/period_networks_and_car_availability_plan.md,
 # step 3): the names in order, the start of the first (h) and the end of each (h), and the peak periods (peak fare
@@ -151,6 +155,7 @@ PARAMETER_TYPES = {
     G_MODE_CHANGE_THRESHOLD: FLOAT,
     G_AGGREGATION: STR,
     G_REJECTION_RATE_WINDOW: INT,
+    G_REJECTED_TO_BASE_CHOICE: BOOL,
     G_TIME_PERIODS: STR_LIST,
     G_PERIOD_START_H: NUMBER,
     G_PERIOD_END_H: NUMBER_LIST,

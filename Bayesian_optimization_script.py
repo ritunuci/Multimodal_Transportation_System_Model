@@ -251,8 +251,12 @@ METRIC_COLS = ['car_users',
                'fleetpy_wait',
                'rejection_rate',
                'rejection_rate_peak',  # the two since 2026-12-28 (I-59)
-               'rejection_rate_offpeak'
+               'rejection_rate_offpeak',
+               'rejected_travelers',  # the two since 2026-12-30 (I-57; empty when rejected_to_base_choice is False)
+               'rejected_M_trips'
                ]
+# lines of METRIC_COLS that only some model files write (left empty when missing)
+OPTIONAL_METRIC_COLS = {'rejected_travelers', 'rejected_M_trips'}
 
 HEADERS = PARAM_COLS + OBJECTIVE_COLS + METRIC_COLS + ['iteration_type']
 
@@ -437,7 +441,9 @@ def collect_output(iteration_type: str, values):
     # For FRT only
     x2 = evaluation_value(evaluation, EVAL_BASE_COL, SUBSIDY_METRIC)
     y2 = evaluation_value(evaluation, EVAL_BASE_COL, LOGSUM_METRIC)
-    a1 = [evaluation_value(evaluation, EVAL_MICRO_COL, metric) for metric in METRIC_COLS]
+    a1 = [evaluation_value(evaluation, EVAL_MICRO_COL, metric)
+          if metric not in OPTIONAL_METRIC_COLS or evaluation[EVAL_MICRO_COL].get(metric) not in (None, "") else ""
+          for metric in METRIC_COLS]
 
     # The evaluation file reports all travelers also when the demand file is a sample (demand_upscaling, since
     # 2026-11-25, docs/open_issues.md I-32): results.py scales the sample's totals, so no factor is applied here. Until

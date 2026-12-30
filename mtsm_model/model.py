@@ -16,7 +16,8 @@ from mtsm_model.state import BaseCase, TravelerState
 from mtsm_model.scenarios import load_study_area, scenarios
 from mtsm_model.networks import read_iteration_networks
 from mtsm_model.iteration import run_iteration
-from mtsm_model.microtransit import run_fleetpy_and_update_networks
+from mtsm_model.microtransit import run_fleetpy_and_update_networks, fleetpy_user_stats_file
+from mtsm_model import rejected as rejected_travelers
 from mtsm_model.results import EvaluationTable, write_converged_results
 
 
@@ -128,7 +129,8 @@ def run_scenario(cfg, area, scen, evaluation, log_f):
             # fixed), so the results are written after the first one, without FleetPy and the convergence test
             write_converged_results(cfg, area, scen, evaluation, state=state, base=base, totals=totals,
                                     iter_sum_sq_per_diff=iter_sum_sq_per_diff, last_fleetpy_wait_time=last_fleetpy_wait_time,
-                                    last_rejection_rate=last_rejection_rate, last_rejection_rates=last_rejection_rates)
+                                    last_rejection_rate=last_rejection_rate, last_rejection_rates=last_rejection_rates,
+                                    rejected={})
             break
 
         ####################
@@ -157,9 +159,22 @@ def run_scenario(cfg, area, scen, evaluation, log_f):
 
             print("Individual Level Convergence Test:","sum of square percentage difference ", sum_sq_per_diff, "converged",converged)
             if converged == True:
+                rejected = None
+                if config.REJECTED_TO_BASE_CHOICE:
+                    # I-57 (since 2026-12-30, user's decisions): FleetPy once more, on the demand of this last
+                    # iteration (the FleetPy results until now are of the previous one), so that its results and its
+                    # rejections describe the final choices; the travelers it rejects take their base-case choice
+                    print("Final FleetPy run on the last iteration's demand (rejected_to_base_choice)")
+                    wait_times, rejection_rates, last_rejection_rate, last_fleetpy_wait_time = run_fleetpy_and_update_networks(
+                        cfg, area, scen, cc=cc, log_level=log_level, log_f=log_f, iteration=iteration)
+                    last_rejection_rates = rejection_rates
+                    rejected = rejected_travelers.rejected_travelers(fleetpy_user_stats_file(repositioning),
+                                                                     state.fleetpy_request_owner)
+                    rejected_travelers.apply_base_choice(state, base, totals, rejected, area.tt_num_agents)
                 write_converged_results(cfg, area, scen, evaluation, state=state, base=base, totals=totals,
                                         iter_sum_sq_per_diff=iter_sum_sq_per_diff, last_fleetpy_wait_time=last_fleetpy_wait_time,
-                                        last_rejection_rate=last_rejection_rate, last_rejection_rates=last_rejection_rates)
+                                        last_rejection_rate=last_rejection_rate, last_rejection_rates=last_rejection_rates,
+                                        rejected=rejected)
         if converged == False:
             wait_times, rejection_rates, last_rejection_rate, last_fleetpy_wait_time = run_fleetpy_and_update_networks(
                 cfg, area, scen, cc=cc, log_level=log_level, log_f=log_f, iteration=iteration)

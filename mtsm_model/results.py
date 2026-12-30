@@ -38,10 +38,16 @@ EVALUATION_FIELDNAMES = ["study_area","repositioning","microtransit",'hdwy (min)
 DEMAND_SAMPLE_METRIC = "demand_sample_share"
 
 
+# only with rejected_to_base_choice (since 2026-12-30, I-57): the travelers whose request FleetPy rejected in the final
+# run (they take their base-case choice, mtsm_model/rejected.py) and their microtransit trips, scaled as the trips
+REJECTED_METRICS = ["rejected_travelers", "rejected_M_trips"]
+
+
 def evaluation_fieldnames():
-    """The metrics of the evaluation file: EVALUATION_FIELDNAMES, and with demand_upscaling on also
-    DEMAND_SAMPLE_METRIC (the last line)."""
-    return EVALUATION_FIELDNAMES + ([DEMAND_SAMPLE_METRIC] if config.DEMAND_UPSCALING else [])
+    """The metrics of the evaluation file: EVALUATION_FIELDNAMES, with rejected_to_base_choice on REJECTED_METRICS,
+    and with demand_upscaling on DEMAND_SAMPLE_METRIC (the last line)."""
+    return (EVALUATION_FIELDNAMES + (REJECTED_METRICS if config.REJECTED_TO_BASE_CHOICE else [])
+            + ([DEMAND_SAMPLE_METRIC] if config.DEMAND_UPSCALING else []))
 
 
 # the totals of the base case that are sums over the sample's travelers (scaled with demand_upscaling)
@@ -87,9 +93,11 @@ class EvaluationTable:
 
 
 def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals, iter_sum_sq_per_diff,
-                            last_fleetpy_wait_time, last_rejection_rate, last_rejection_rates):
+                            last_fleetpy_wait_time, last_rejection_rate, last_rejection_rates, rejected=None):
     """Compute and write the results of the converged scenario (area: scenarios.StudyArea, scen:
-    scenarios.Scenario). evaluation: the EvaluationTable of the study area.
+    scenarios.Scenario). evaluation: the EvaluationTable of the study area. rejected: {rq_id: FleetPy requests} of
+    the travelers who took their base-case choice (rejected.rejected_travelers; already applied to state and totals),
+    or None (rejected_to_base_choice off).
     headway and microtransit_run are changed only inside this function (for the base case and "micro_only").
     (Until 2026-11-25 also test_scenario, the fare scenario number 10, for the file names; I-40.)"""
     repositioning, microtransit_run, headway = scen.repositioning, scen.microtransit_run, scen.headway
@@ -160,6 +168,10 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
         # auto_available (2026-11-24): only when the demand file has the column, so the files stay as before without it
         no_car_column = {"auto_available"} if area.has_auto_available else set()
         fieldnames += sorted(no_car_column)
+        # rejected_to_base_choice (since 2026-12-30, I-57): 1 for a traveler whose request FleetPy rejected (the row
+        # shows the base-case choice)
+        rejected_column = ["rejected"] if config.REJECTED_TO_BASE_CHOICE else []
+        fieldnames += rejected_column
 
         writer_indiv = csv.DictWriter(csvfile_indiv, fieldnames=fieldnames)
         writer_indiv.writeheader()
@@ -245,7 +257,8 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
                  "mob_logsum_increased_with_micro":state.mob_logsum_delta[rq_id],"agent_prob (auto,transit)":state.agent_choice_prob[rq_id],
                  "agent_ran_num": state.agent_ran_num[rq_id],
                  "tt_W (s)": T_walking_time,"dist_W (mi)": state.ag_VMT_W[rq_id],"income (USD)":state.agent_income[rq_id],"agent_transit_15min_acc":state.agent_transit_15min_acc[rq_id],
-                 **{c: state.agent_auto_available[rq_id] for c in no_car_column}})
+                 **{c: state.agent_auto_available[rq_id] for c in no_car_column},
+                 **{c: state.agent_rejected.get(rq_id, 0) for c in rejected_column}})
 
 
 
@@ -259,6 +272,13 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
     # FleetPy's values (fleet miles, utilization, occupancy, speed, waiting time, rejection rate), which already
     # describe all travelers, FleetPy having served the synthetic requests too. Nothing changes when the switch is off.
     sample_line = {DEMAND_SAMPLE_METRIC: config.DEMAND_SAMPLE_SHARE} if config.DEMAND_UPSCALING else {}
+    # I-57 (since 2026-12-30): the rejected travelers and their FleetPy requests (microtransit trips), all travelers
+    rejected_lines, base_rejected_lines = {}, {}
+    if config.REJECTED_TO_BASE_CHOICE:
+        rejected = rejected or {}
+        rejected_lines = {"rejected_travelers": config.scale_up(len(rejected)),
+                          "rejected_M_trips": config.scale_up(sum(rejected.values()))}
+        base_rejected_lines = {name: 0 for name in REJECTED_METRICS}
     if config.DEMAND_UPSCALING:
         (total_op_cost, total_parking_cost, total_T_revenue, total_F_revenue, total_M_revenue, total_mob_increase,
          total_switch_mode, total_M_wait_time, total_F_wait_time, total_walk_time, tt_gen_cost, num_M, num_F,
@@ -495,7 +515,7 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
                          "M_util_rate (%)": 0,
                          "M_veh_occ": 0,"M_avg_speed (mph)": 0,"cnvrg (iter, sm_sq_per_diff)": 0, "fleetpy_wait": 0, "rejection_rate": 0,
                          "rejection_rate_peak": 0, "rejection_rate_offpeak": 0,
-                         **sample_line})
+                         **base_rejected_lines, **sample_line})
 
     #calculate the turn-on micro transit scenario
 
@@ -585,7 +605,7 @@ def write_converged_results(cfg, area, scen, evaluation, *, state, base, totals,
           "car_VMT (mi)":totals.VMT_auto,"M_VMT (mi)":total_vmt,"M_PMT (mi)":totals.VMT_M,"M_PMT/M_VMT":PMT_VMT_ratio_M,"F_VMT (mi)":transit_tt_VMT,"F_PMT (mi)":totals.VMT_F,"F_PMT/F_VMT":PMT_VMT_ratio_F,"tt_VMT (mi)":tt_VMT,"tt_walk_dist (mi)":totals.VMT_W,
             "M_util_rate (%)":util_rate,"M_veh_occ":veh_occ,"M_avg_speed (mph)":avg_speed_mph,"cnvrg (iter, sm_sq_per_diff)":iter_sum_sq_per_diff, "fleetpy_wait": last_fleetpy_wait_time, "rejection_rate": last_rejection_rate,
             "rejection_rate_peak": last_rejection_rates[config.PEAK], "rejection_rate_offpeak": last_rejection_rates[config.OFFPEAK],
-            **sample_line})
+            **rejected_lines, **sample_line})
 
 
     if microtransit_run == "micro_only":
