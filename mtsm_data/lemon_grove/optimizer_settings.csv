@@ -6,7 +6,7 @@ microtransit_dist_based_rate_max,5,microtransit distance-based fare ($/mile): up
 microtransit_start_fare_min,0,microtransit start fare ($): lower bound
 microtransit_start_fare_max,3,microtransit start fare ($): upper bound
 fleet_size_min,2,microtransit fleet size (vehicles): lower bound
-fleet_size_max,7,microtransit fleet size (vehicles): upper bound
+fleet_size_max,12,microtransit fleet size (vehicles): upper bound (user 2026-12-30; 7 before)
 pk_fare_factor_min,1,microtransit fare factor in the peak periods: lower bound
 pk_fare_factor_max,4,microtransit fare factor in the peak periods: upper bound
 micro2fixed_factor_min,0,FRT fare factor after a microtransit leg (transfer discount): lower bound

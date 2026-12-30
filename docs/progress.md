@@ -2763,6 +2763,9 @@ about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writ
   | logsum increase | 7,856 | 22,443 |
   Run time 4 min (Lemon Grove) and 8.5 min (Downtown). The run with the committed files gives the same evaluation
   files as the 1500 s test.
+- Lemon Grove's maximum fleet **12** for the rerun of its optimizer run (user, 2026-12-30; 7 before;
+  `mtsm_data/lemon_grove/optimizer_settings.csv`). Its reference point (-18,000) predates it and the new settings: fleet
+  10 at the base fares already gives `tot_sub` 15,454.78, so the worst case has to be run again (fleet 12).
 
 ## Continuing work in a fresh clone
 
