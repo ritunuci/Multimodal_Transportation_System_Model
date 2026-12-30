@@ -128,8 +128,11 @@ column `FRT_and_micro`: car 0.69776, FRT 0.00593, walk only 0.28140, microtransi
 same; `FRT_and_micro` can differ in the last digits on another OS / CPU (`docs/progress.md`).
 If `FRT_and_micro` is far off (for example `M_trips` 220, or `detour_ratio inf` in the run's output), the C++ router
 is probably built from sources before 2026-12-29 (I-60): build it again.
-Since 2026-12-28 (rejection penalty, I-58 and I-59) `FRT_and_micro` gives here: `car_users` 29212, `M_trips` 632,
-`F_trips` 244, `rejection_rate` 0.0348, `tot_sub ($)` 8956.99, `tt_mob_lgsm_inc_with_micro` 10306.39; `FRT_only` as above.
+Since 2026-12-30 (wait limit 1500 s, detour limit 50 %, rejection penalty $10, `maximum_iteration` 20; I-61)
+`FRT_and_micro` gives here: `car_users` 29280, `M_trips` 448, `F_trips` 284, `rejection_rate` 0.0, `tot_sub ($)`
+10608.68, `tt_mob_lgsm_inc_with_micro` 7855.96, after 11 iterations; `FRT_only` as above. (2026-12-29, 1800 s and
+15 iterations: `M_trips` 276, `tot_sub ($)` 12086.64; 2026-12-28 to 2026-12-29: `M_trips` 632, `tot_sub ($)` 8956.99,
+logsum 10306.39; HPC3 gave the same.)
 
 **Optimizer test** (2026-12-28; two short runs at the same time, which also shows whether the Gurobi license allows two
 jobs), from the clone, after the build and the test run:

@@ -19,9 +19,9 @@ rq_type,BasicRequest
 user_max_decision_time,0
 ##2,FleetControl
 op_min_wait_time,0
-op_max_wait_time,900
+op_max_wait_time,1500
 op_max_wait_time_2,
-op_max_detour_time_factor,40
+op_max_detour_time_factor,50
 op_offer_time_window,
 op_add_constant_detour_time,
 op_max_constant_detour_time,

@@ -2719,6 +2719,51 @@ about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writ
   `env/README.md` are done; the full runs wait for the user's decisions (I-57, then Downtown's maximum fleet and reference
   points).
 
+## New FleetPy limits and rejection penalty (2026-12-29; I-61, closed 2026-12-30)
+
+- User's decisions: Downtown's maximum fleet **20** (`mtsm_data/downtown_sd/optimizer_settings.csv`; its reference point is
+  still empty, so the optimizer does not start there yet); FleetPy's `op_max_wait_time` **1800 s** (900 before; 3600 tried
+  first) and `op_max_detour_time_factor` **50** (40 before; 100 tried first) in both areas' `*_constant_config_ir.csv` and
+  `*_constant_config_ir_repo.csv`; `micro_rejection_penalty` **$10** ($3 before) in `mtsm_constant_configurations.csv` and
+  both `bo_base_config_*_25pct.csv`. Manifests rewritten. **Changes results** in both areas.
+- Base designs (fleet 7, 25 % file, upscaling, seed 0), `FRT_and_micro` (`FRT_only` unchanged):
+  | | Lemon Grove: before | 3600 s | 1800 s | Downtown: 3600 s | 1800 s |
+  |---|---|---|---|---|---|
+  | iterations | 4, converged | 15, not converged | 15, not converged | 4 | 7 |
+  | microtransit trips | 632 | 204 | 272 | 1,944 | 1,964 |
+  | rejection rate | 0.035 | 0.016 | 0.095 | 0.439 | 0.447 |
+  | average microtransit wait (s) | | 1,342 | 874 | 2,965 | 1,534 |
+  | `tot_sub ($)` | 8,956.99 | 13,360.08 | 12,310.28 | 2,376.71 | 2,112.16 |
+  | logsum increase | 10,306 | 3,315 | 4,578 | 20,642 | 21,278 |
+  Lemon Grove's demand swings between iterations (I-61); its numbers are those of iteration 15. Run time 6 min (Lemon
+  Grove, 15 iterations) and 10 min (Downtown). The columns 3600 s and 1800 s are with the detour limit 100 %.
+- Detour limit 50 % (user, 2026-12-29), wait 1800 s, $10: Lemon Grove still swings (15 iterations, not converged; 276
+  trips, rejection 0.074, wait 808 s, `tot_sub` 12,086.64, logsum 5,034); Downtown converges at iteration 7 (1,968
+  trips, rejection 0.477, wait 1,558 s, `tot_sub` 2,102.91, logsum 21,240). One change at a time (I-61): the wait limit
+  causes the swing, not the penalty or the detour limit.
+
+## Wait limit 1500 s and 20 iterations (2026-12-30; I-61 closed)
+
+- Tried first (I-61): damping the waits fed back to mode choice, in a copy (Lemon Grove converges at iteration 14;
+  Downtown the same; not adopted), and the wait limit 1500 s without damping on four Lemon Grove designs (base 11
+  iterations, fleet 10: 7, fleet 3: 10, low fare: 14; all converge).
+- User's decision: FleetPy's `op_max_wait_time` **1500 s** (1800 s since 2026-12-29) in both areas'
+  `*_constant_config_ir.csv` and `*_constant_config_ir_repo.csv`, and `maximum_iteration` **20** (15 before) in
+  `mtsm_constant_configurations.csv` and both `bo_base_config_*_25pct.csv` (room for designs that settle slowly, such
+  as the low-fare one). Detour limit 50 % and penalty $10 kept. Manifests rewritten; `check_inputs.py`: all frozen
+  inputs match. **Changes results** in both areas.
+- Base designs (fleet 7, 25 % file, upscaling, seed 0), `FRT_and_micro` (`FRT_only` unchanged):
+  | | Lemon Grove | Downtown |
+  |---|---|---|
+  | iterations | 11, converged | 7, converged |
+  | microtransit trips | 448 | 1,992 |
+  | rejection rate (peak / off-peak) | 0.0 | 0.484 (0.237 / 0.586) |
+  | FleetPy wait (s) | 706 | 1,267 |
+  | `tot_sub ($)` | 10,608.68 | 1,922.07 |
+  | logsum increase | 7,856 | 22,443 |
+  Run time 4 min (Lemon Grove) and 8.5 min (Downtown). The run with the committed files gives the same evaluation
+  files as the 1500 s test.
+
 ## Continuing work in a fresh clone
 
 1. Clone: `git clone https://github.com/ritunuci/Multimodal_Transportation_System_Model` (for example in `D:\Ritun`).

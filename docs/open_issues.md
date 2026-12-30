@@ -82,6 +82,7 @@ Paths are relative to the codebase root.
 | I-58 | The rejection penalty was added twice per microtransit ride | High | Closed (2026-12-28) | 2026-12-28 |
 | I-59 | The rejection penalty used one rejection rate for the whole day | Medium | Closed (2026-12-28) | 2026-12-28 |
 | I-60 | FleetPy's C++ router on Linux: travel times 0 after the first travel-time file (CRLF) | High | Closed (2026-12-29) | 2026-12-29 |
+| I-61 | Lemon Grove does not converge with the wait limit of 1800 s: microtransit demand swings between iterations | High | Closed (2026-12-30) | 2026-12-29 |
 
 ---
 
@@ -596,6 +597,63 @@ Paths are relative to the codebase root.
   3. (Decided 2026-12-28: yes, after all the fixes.) Whether Lemon Grove's optimizer run is repeated. Best decided before Downtown's reference point and optimizer run.
 
 ## Closed
+
+### I-61: Lemon Grove does not converge with the wait limit of 1800 s: microtransit demand swings between iterations
+- **Status:** Closed (2026-12-30; wait limit 1500 s and `maximum_iteration` 20, user). **Severity:** High (the
+  optimizer's results in Lemon Grove depended on the iteration the run stopped at). **Found:** 2026-12-29 (base designs after the user's new FleetPy settings).
+- **What:** with `op_max_wait_time` 1800 s (900 before), `op_max_detour_time_factor` 100 (40 before; 50 since
+  2026-12-29, the same swing) and
+  `micro_rejection_penalty` $10 ($3 before), Lemon Grove's base design (fleet 7, 25 % file, seed 0) runs all 15
+  iterations without converging. FleetPy's requests alternate between ~710 and ~270, and the midday wait between ~1,230 s
+  and ~340 s: many riders -> long waits -> fewer riders -> short waits -> many riders. The final result is that of
+  iteration 15 (the low side). With 3600 s the same, wider (176-1,120 requests, midday wait 316-3,116 s). With the old
+  settings the run converged at iteration 4 (waits 400-550 s): FleetPy rejected the long waits, and the rejection
+  penalty, averaged over three iterations, damped the change.
+- **Cause: the FleetPy limits, not the penalty** (checks 2026-12-29, same design, one change at a time):
+  | | iterations | microtransit trips | average wait (s) | `tot_sub ($)` | logsum increase |
+  |---|---|---|---|---|---|
+  | all old (900 s, 40 %, $3) | 4, converged | 632 | | 8,956.99 | 10,306 |
+  | only the $10 penalty (900 s, 40 %) | 8, converged | 644 | 520 | 8,815.38 | 9,550 |
+  | only the limits (1800 s, 100 %, $3) | 15, not converged | 348 | 829 | 11,803.02 | 4,873 |
+  | all new (1800 s, 100 %, $10) | 15, not converged | 272 | 874 | 12,310.28 | 4,578 |
+  | 1800 s, detour 50 %, $10 | 15, not converged | 276 | 808 | 12,086.64 | 5,034 |
+  With the limits alone requests swing 232-776 and the midday wait 370-1,523 s. With the detour limit at 50 % the swing
+  stays (requests 192-864, midday wait 227-1,503 s), so the wait limit is the cause. Not checked: other fleets and fares.
+- **Downtown** converges (7 iterations; demand settles at iteration 2), but with an average wait of 1,534 s.
+- **Damping tried in a copy (2026-12-29, not in the repository):** the waits written into the networks after each FleetPy
+  run are the average of the last `rejection_rate_window` (3) runs, from the third run on (`update_network_files`, a
+  `wait_history` list kept by `model.py`); the results keep FleetPy's own waits. 1800 s, 50 %, $10, base designs:
+  - Lemon Grove **converges** at iteration 14 (two passing tests; the demand the same from iteration 9 on): 484
+    microtransit trips, rejection 0, wait 815 s, `tot_sub` 10,774.16, logsum 5,568 (undamped: no convergence, 276 trips at
+    iteration 15). Requests 1,120 -> 192 -> 864 -> 260 -> 316 -> 316 -> 508 -> 508 -> 488 -> 484 ... . Close to the limit of
+    15 iterations, so other designs may still stop at the limit.
+  - Downtown: the evaluation file's values the same as undamped (demand settled at iteration 2 before the averaging starts
+    to matter), 7 iterations.
+- **Wait limit 1500 s tried (2026-12-30, undamped, detour 50 %, $10, base designs; the configs set back to 1800 s after):**
+  - Lemon Grove **converges** at iteration 11: 448 microtransit trips, rejection 0, wait 706 s, `tot_sub` 10,608.68,
+    logsum 7,856, revenue 5,315.82, operating cost 12,247.23 (242 s). The swing shrinks each iteration: requests 1,120 ->
+    232 -> 740 -> 296 -> 568 -> 388 -> 456 -> 448 -> 448 ... . Not as quick as with 900 s (4 iterations), so other designs
+    may still need more iterations.
+  - Downtown: 7 iterations, 1,992 microtransit requests (1,027 served), rejection 0.484 (peak 0.237, off-peak 0.586),
+    wait 1,267 s, `tot_sub` 1,922.07, logsum 22,443 (1800 s: rejection 0.477, wait 1,558 s, `tot_sub` 2,102.91, logsum
+    21,240).
+  - Other Lemon Grove designs at 1500 s (2026-12-30, the same settings; fleet 7 and the base fares unless named):
+    | design | iterations | microtransit trips | rejection | wait (s) | `tot_sub ($)` | logsum increase |
+    |---|---|---|---|---|---|---|
+    | base (fleet 7) | 11, converged | 448 | 0.0 | 706 | 10,608.68 | 7,856 |
+    | fleet 10 (above the bound of 7) | 7, converged | 472 | 0.0 | 711 | 15,454.78 | 7,749 |
+    | fleet 3 | 10, converged | 300 | 0.137 | 953 | 5,492.90 | 4,631 |
+    | low fare ($1/mile, $0.50 start, peak factor 1) | 14, converged | 944 | 0.183 | 1,067 | 14,891.14 | 6,151 |
+    The low-fare design converges one iteration before the limit. Its requests are 944 from iteration 9 on, but the
+    rejection rate averaged over three iterations still changes the costs until iteration 12, so two passing tests
+    come at 13 and 14.
+- **Options (user):** a shorter wait limit; a model change that damps the waiting times fed back to mode choice (for
+  example their average over the last iterations, as for the rejection rate); or accept the swing.
+- **Decision (user, 2026-12-30):** `op_max_wait_time` **1500 s** in both areas' `*_constant_config_ir.csv` and
+  `*_constant_config_ir_repo.csv` (detour limit 50 %, penalty $10 kept) and `maximum_iteration` **20** (15 before) in
+  `mtsm_constant_configurations.csv` and both `bo_base_config_*_25pct.csv`, for designs such as the low-fare one that
+  need more than 15 iterations; no damping (its copy not adopted). Manifests rewritten. The base designs are the same
+  as in the 1500 s test (both converged before iteration 15).
 
 ### I-60: FleetPy's C++ router on Linux: travel times 0 after the first travel-time file (CRLF)
 - **Status:** Closed (2026-12-29). **Severity:** High (every FleetPy result on HPC3 with the C++ router). **Found:**
