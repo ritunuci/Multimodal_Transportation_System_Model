@@ -84,10 +84,51 @@ Paths are relative to the codebase root.
 | I-60 | FleetPy's C++ router on Linux: travel times 0 after the first travel-time file (CRLF) | High | Closed (2026-12-29) | 2026-12-29 |
 | I-61 | Lemon Grove does not converge with the wait limit of 1800 s: microtransit demand swings between iterations | High | Closed (2026-12-30) | 2026-12-29 |
 | I-62 | The FRT link ridership files add up the iterations instead of describing the final choices | Low | Open | 2026-12-30 |
+| I-63 | The rejection penalty's 3-iteration window echoes a large rejection rate 5 iterations later, so low-fare designs converge slowly | Medium | Open | 2026-12-30 |
 
 ---
 
 ## Open
+
+### I-63: The rejection penalty's 3-iteration window echoes a large rejection rate 5 iterations later, so low-fare designs converge slowly
+- **Status:** Open. **Severity:** Medium (Lemon Grove's low-fare designs at fleet 12 need 17-20 iterations and can
+  stop at `maximum_iteration`, so their results depend on where the run stops; no wrong value once a run has
+  converged). **Found:** 2026-12-30 (damping test of the waits, I-61).
+- **What:** the rejection penalty of iteration k uses the average of the peak / off-peak rejection rates stored for
+  iterations k-1, k-2 and k-3 (`model.py`, `rejection_rate_window` 3). `rejection_rates_dict[k]` holds the rates of
+  the FleetPy run at the end of iteration k-1, so the average is of the FleetPy runs of iterations k-2, k-3 and k-4:
+  the latest run is left out. A rate therefore counts in iterations r+2, r+3 and r+4 (r = the iteration of its run)
+  and drops out at r+5 at once.
+- **Effect** (Lemon Grove a12: fleet 12, $0.50/mile, start fare 0, peak factor 1, FRT fare $1; 1500 s, $10, I-57 on):
+  | iteration | 2 | 3 | 4 | 5 | 6 | 7 | 8 | ... | 11 | 12 |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | FleetPy requests | 4,108 | 616 | 1,232 | 1,168 | 1,192 | **2,372** | 1,184 | | 1,376 | **1,536** |
+  | rejected | 57 % | 0 % | 4 % | 4 % | 5 % | 33 % | 6 % | | 8 % | 12 % |
+  | penalty peak / off-peak ($) | 0.18 / 0 | 3.03 / 2.59 | 4.34 / 3.79 | 2.05 / 1.86 | 2.20 / 1.86 | **0.54 / 0** | 0.84 / 0 | | 1.70 / 1.27 | **1.20 / 0.16** |
+  Iteration 2's 57 % keeps the penalty high in iterations 4-6; at iteration 7 it drops out, the penalty falls to
+  about $0.50, and the demand jumps (2,372 requests, 33 % rejected); that rate drops out at iteration 12, the next,
+  smaller jump. The convergence test jumps at iteration 7 in all slow Lemon Grove runs (a12, e12, b12, low fare)
+  and again at 12 in the fleet-12 ones, damped or not. Iterations: a12 19, e12 17, b12 20 (the limit; passed once), low fare at fleet 7: 14; the
+  base design 11; Downtown 7 (its demand settles at iteration 2).
+- **Not the cause: the waits.** Damping the waits fed back to the networks (the average of the last 3 FleetPy runs,
+  a switch `wait_damping_window` in two clones of `884bf1b`, 2026-12-30; switch off = the same files as without it)
+  gives no fewer iterations and changes Lemon Grove's results; not adopted, not in the repository:
+  | design | iterations (undamped -> damped) | microtransit trips | subsidy objective | logsum increase |
+  |---|---|---|---|---|
+  | Lemon Grove base | 11 -> 11 | 448 -> 396 | -8,597 -> -9,012 | 7,856 -> 7,721 |
+  | Lemon Grove fleet 3 | 10 -> 9 | | | |
+  | Lemon Grove low fare | 14 -> 15 | | | |
+  | Lemon Grove a12 | 19 -> 18 | 1,316 -> 1,380 | -22,585 -> -22,660 | 9,030 -> 8,163 |
+  | Lemon Grove e12 | 17 -> 20 | 1,364 -> 1,380 | -22,629 -> -22,693 | 7,544 -> 6,099 |
+  | Lemon Grove b12 | 20 -> 20 | 1,304 -> 1,372 | -22,743 -> -22,845 | 9,430 -> 8,260 |
+  | Downtown base, e20 | 7 -> 7 | the same | the same | the same (e20: 17,308 -> 17,314) |
+  (fleet 3 and low fare undamped: runs before I-57, so only their iterations compare.) That a different path ends at
+  different Lemon Grove results (logsum up to 20 %) is probably the rule that a traveler keeps the previous mode when
+  the transit probability changes by at most `mode_change_threshold` (0.05): the end point depends on the path.
+- **Options (user):** (a) include the latest FleetPy run in the window (rates of iterations k-1 to k-3 runs, no
+  extra lag; a rate still drops out at once); (b) smooth the rate so an old value fades instead of dropping out (the
+  method of successive averages, or a fixed weight such as 0.5 x new + 0.5 x old); (c) accept it (20 iterations; the
+  costliest Lemon Grove designs can stop at the limit). (a) and (b) change the results in Lemon Grove.
 
 ### I-62: The FRT link ridership files add up the iterations instead of describing the final choices
 - **Status:** Open. **Severity:** Low (output files only; no objective or evaluation value uses them). **Found:**

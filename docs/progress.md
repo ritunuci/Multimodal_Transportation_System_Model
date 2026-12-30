@@ -2822,6 +2822,16 @@ about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writ
   before) and **Downtown -45,000** (empty before), the worst subsidy objective x 1.3, rounded; logsum **0** in both.
   Both optimizer runs can start now (Lemon Grove's to be run again from the start).
 
+## Damping of the waits tested again (2026-12-30; not adopted; I-63 logged)
+
+- The waits fed back to the networks averaged over the last 3 FleetPy runs (a switch in two clones of `884bf1b`;
+  switch off gives the same files). On the current settings (1500 s, $10, 20 iterations, I-57 on): no fewer
+  iterations (Lemon Grove base 11 -> 11, a12 19 -> 18, e12 17 -> 20, b12 20 -> 20; Downtown 7 -> 7) and Lemon Grove's
+  results change (logsum up to 20 %). User: not adopted; the repository never had it.
+- The slow Lemon Grove designs come from the rejection penalty's 3-iteration window: a large rejection rate drops out
+  of the average at once 5 iterations after its run, and the demand jumps (iterations 7 and 12). Logged as **I-63**
+  (options: include the latest run, smooth the rate, or accept it).
+
 ## Continuing work in a fresh clone
 
 1. Clone: `git clone https://github.com/ritunuci/Multimodal_Transportation_System_Model` (for example in `D:\Ritun`).
