@@ -13,5 +13,5 @@ micro2fixed_factor_min,0,FRT fare factor after a microtransit leg (transfer disc
 micro2fixed_factor_max,1,FRT fare factor after a microtransit leg (transfer discount): upper bound
 frt_headway_min,10,FRT headway (min): lower bound
 frt_headway_max,30,FRT headway (min): upper bound
-ref_point_subsidy,-18000,reference point of the hypervolume: subsidy objective ($; below the worst value of the search space)
+ref_point_subsidy,-30000,reference point of the hypervolume: subsidy objective ($; worst case -22743 x 1.3; user 2026-12-30; -18000 before)
 ref_point_logsum,0,reference point of the hypervolume: logsum increase

@@ -2816,8 +2816,11 @@ about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writ
   | Downtown logsum2 | 7, converged | 339 of 417 | 312 | +663 | **-2,193** | 5 min |
   Downtown logsum2's logsum increase is **below 0**: the headway 30 and the $5 FRT fare cost the FRT riders more than
   the few served microtransit riders gain (rejected travelers count 0, at the base FRT service). With the logsum
-  reference point 0 such designs add nothing to the hypervolume. Reference points not entered yet (proposed: Lemon
-  Grove subsidy -30,000, Downtown -45,000; logsum 0 or, for Downtown, -3,000).
+  reference point 0 such designs add nothing to the hypervolume (accepted: they leave travelers worse off than the base
+  case).
+- Reference points (user, 2026-12-30), in both `optimizer_settings.csv`: subsidy **Lemon Grove -30,000** (-18,000
+  before) and **Downtown -45,000** (empty before), the worst subsidy objective x 1.3, rounded; logsum **0** in both.
+  Both optimizer runs can start now (Lemon Grove's to be run again from the start).
 
 ## Continuing work in a fresh clone
 

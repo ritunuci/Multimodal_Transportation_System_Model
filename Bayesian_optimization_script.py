@@ -502,7 +502,8 @@ logger.info(f"Candidates: {n_samples} Sobol, then {N_BATCH} BO iterations")
 # dimension = 3   # Number of input parameters
 # ref_point: from optimizer_settings.csv (above). Lemon Grove -18000 since 2026-11-12 (was -15000): since I-28 the subsidy
 # objective includes the FRT cost difference to the base headway, so fleet 7 with headway 10 is near -15,200.
-# TODO: If -50000 is used then in 'metric_a': 'lower_is_better=False' to be used
+# Since 2026-12-30 (user): Lemon Grove -30000, Downtown -45000 (worst cases -22,743 and -34,117 after I-57, x 1.3;
+# docs/progress.md); logsum 0 in both. Both objectives are maximized (lower_is_better=False below).
 # the Sobol candidates' seed (since 2026-12-16; until then none, other points in every run): a resumed run makes the
 # same Sobol points again and takes the results of those already run from per_call_results.csv
 SOBOL_SEED = 42
