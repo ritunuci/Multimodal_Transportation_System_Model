@@ -135,6 +135,10 @@ Since 2026-12-30 (wait limit 1500 s, detour limit 50 %, rejection penalty $10, `
 logsum 10306.39; HPC3 gave the same.)
 Since I-57 (`rejected_to_base_choice` True) the evaluation file has two more lines, `rejected_travelers` and
 `rejected_M_trips`, both 0 in this test; the values above do not change.
+Since 2026-12-31 (rejection penalty $5, I-63) `FRT_and_micro` gives here: `car_users` 29168, `M_trips` 648,
+`F_trips` 264, `rejection_rate` 0.0914, `tot_sub ($)` 9320.32, `tt_mob_lgsm_inc_with_micro` 11200.43,
+`rejected_travelers` 52, `rejected_M_trips` 52, after 20 iterations (the base design swings and stops at the limit,
+I-63); `FRT_only` as above. The values above ($10) are from before.
 
 **Optimizer test** (2026-12-28; two short runs at the same time, which also shows whether the Gurobi license allows two
 jobs), from the clone, after the build and the test run:

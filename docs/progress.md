@@ -2832,6 +2832,15 @@ about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writ
   of the average at once 5 iterations after its run, and the demand jumps (iterations 7 and 12). Logged as **I-63**
   (options: include the latest run, smooth the rate, or accept it).
 
+## Rejection penalty $5 (2026-12-31; I-63 closed)
+
+- Tested in clones of `884bf1b` (I-63): the latest FleetPy run in the window (k-1 to k-3) at $10 and at $5, a
+  fixed-weight smoothing at $10, and $5 with today's window. User: $5 with today's window (k-2 to k-4), no damping.
+- At $5: Lemon Grove a12 13 iterations, e12 13, b12 15 (19, 17 and 20 at $10); Downtown base 7, e20 7. Lemon Grove's
+  fleet-7 designs (base, low fare) swing every other iteration (the waits, as in I-61) and stop at iteration 20.
+  Base design: `M_trips` 648, `tot_sub` 9,320.32, logsum 11,200.43, rejection 0.091 (HPC3 test values in
+  `env/README.md`). Changes results in both areas; manifest rewritten.
+
 ## Continuing work in a fresh clone
 
 1. Clone: `git clone https://github.com/ritunuci/Multimodal_Transportation_System_Model` (for example in `D:\Ritun`).
