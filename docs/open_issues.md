@@ -85,10 +85,27 @@ Paths are relative to the codebase root.
 | I-61 | Lemon Grove does not converge with the wait limit of 1800 s: microtransit demand swings between iterations | High | Closed (2026-12-30) | 2026-12-29 |
 | I-62 | The FRT link ridership files add up the iterations instead of describing the final choices | Low | Open | 2026-12-30 |
 | I-63 | The rejection penalty's 3-iteration window echoes a large rejection rate 5 iterations later, so low-fare designs converge slowly | Medium | Closed (2026-12-31) | 2026-12-30 |
+| I-64 | The convergence test counts passing iterations without requiring them in a row, so a run can stop between swings | Medium | Open | 2026-12-31 |
 
 ---
 
 ## Open
+
+### I-64: The convergence test counts passing iterations without requiring them in a row, so a run can stop between swings
+- **Status:** Open. **Severity:** Medium (a run that has not settled can stop and report one iteration's demand as
+  converged; most runs pass twice in a row). **Found:** 2026-12-31 (logged at the user's request after the I-63
+  tests).
+- **What:** `model.py` (convergence test after the binary choice model) adds 1 to `num_converged` in every iteration
+  whose individual-level test passes (`sum_sq_per_diff` <= `convergence_gap` 0.01) and stops at `num_converged == 2`.
+  The counter is never set back to 0 after a failing iteration, so the two passes can be iterations apart: a run
+  that passes once, swings again and passes once more stops there, although it did not stay settled.
+- **Seen:** at $10 (2026-12-30) Lemon Grove e12 passed at iterations 14 and 17 and stopped at 17; b12 passed only at
+  20 (the limit). Lemon Grove run 1 (900 s, $3, before I-57): 4 of its 166 model runs stopped on two passes apart
+  (none of them on the Pareto front), 162 on two passes in a row. Not checked for the $5 test runs of I-63.
+- **Fix (proposal):** set `num_converged` back to 0 when an iteration fails, so a run stops only after two passes in
+  a row (or at `maximum_iteration`). Changes the results of the runs that now stop on passes apart; such runs then
+  go on, possibly to the limit. User's decision.
+- **Decision (user, 2026-12-31):** keep the current rule for the optimizer runs on HPC3 (code `2227f88`).
 
 ### I-62: The FRT link ridership files add up the iterations instead of describing the final choices
 - **Status:** Open. **Severity:** Low (output files only; no objective or evaluation value uses them). **Found:**
