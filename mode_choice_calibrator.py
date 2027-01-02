@@ -9,8 +9,8 @@ Calibrates the means of six betas so that MTSM's simulated mode shares of a stud
     python mode_choice_calibrator.py --area AREA --evaluate-current    test (b): one model run at the current means
     python mode_choice_calibrator.py --area AREA [--sobol N] [--trials N] [--config FILE] [--out DIR]   the calibration
 
-AREA is a study area of AREAS (lemon_grove, downtown_sd). The user's decisions (2026-12-14/15; for Downtown the same,
-2026-12-17):
+AREA is a study area of AREAS (lemon_grove, downtown_sd, utc_ucsd). The user's decisions (2026-12-14/15; for Downtown
+the same, 2026-12-17; for UTC / UCSD the same, 2027-01-02):
   - calibrated: the means of CALIBRATED (bt_t_0, bt_c_ivt, bt_t_wk, bt_f_wt, bt_f_ivt, bt_f_trfer). Not calibrated:
     bt_c_0 (stays 0; only bt_t_0 - bt_c_0 matters to the choice), the cost beta bt_c_gas (its 0.5 multiplier; bt_t_fr
     = bt_c_gas), and bt_m_wt / bt_m_ivt (microtransit only: no effect in the frt_only run). SDs and floors unchanged,
@@ -146,6 +146,25 @@ AREAS = {
                               "bt_t_wk": 0.3222723743702649, "bt_f_wt": 0.2776187875763002,
                               "bt_f_ivt": 0.3, "bt_f_trfer": 0.5},
     },
+    "utc_ucsd": {
+        # 2027-01-02 (docs/new_utc_ucsd_data_move.md): TRA_input_data_prep dd1941b (its draws unchanged since 2d55aea);
+        # 141,610 trips. mean_income: TRA's, the mean of the build's income column with the 13,439 zeros of the kept
+        # group-quarters trips (UCSD dorms; the same in file and in trip_id order). Since the move demand.csv has 5000
+        # for those zeros (user's decision 2027-01-02; the draws use max(income, INCOME_FLOOR), so the same betas); the
+        # mean stays TRA's (user, 2027-01-02; 70,528.0 with 5000 for the zeros)
+        "mean_income": 70053.52274508963,
+        "trips_written": 141610,
+        "trips_before_node_draws": 152307,  # + 10,697
+        "trace_file": os.path.join(mtsm.CODE_ROOT, "new_utc_ucsd_data", "utc_ucsd", "demand",
+                                   "utc_ucsd_trips_trace.csv"),
+        # 2027-01-02, of 34,485 trips: car 18,109, frt 1,009, walk only 15,367; the 917 trips of the other modes (BIKE
+        # 560, TAXI 158, TNC_SINGLE 88, EBIKE 52, KNR_PRM 17, WALK_MIX 12, SCH_BUS 11, KNR_LOC 10, ESCOOTER 4, PNR_PRM 3,
+        # PNR_LOC 1, KNR_MIX 1) removed from demand_25pct.csv at the move (35,402 trips before; WALK_MIX: user's
+        # decision). The full demand.csv gives 0.5219 / 0.0292 / 0.4489 of 137,720
+        "mode_shares": {"car": 0.5251, "frt": 0.0293, "walk_only": 0.4456},
+        # TRA's means (BETAS): not calibrated yet
+        "sample_file_means": dict(CURRENT_MEANS),
+    },
 }
 
 SAMPLE_REL = "demand/demand_25pct.csv"  # the demand file the candidates are drawn for (its rows, the candidate's betas)
@@ -155,9 +174,10 @@ SAMPLE_SHARE = 0.25  # demand_sample_share of the candidate's run (x 4 is exact,
 CANDIDATE_DEMAND_REL = "output/mode_choice_calibration_demand.csv"
 FROZEN_CONFIG = os.path.join(mtsm.INPUT_PARAMETER_DIR, "mtsm_constant_configurations.csv")
 # the base model file per area when --config is not given (the candidates' model file is a copy with the frt_only run;
-# candidate_config): Lemon Grove the frozen file (as in its calibrations), Downtown its 25 % base file
+# candidate_config): Lemon Grove the frozen file (as in its calibrations), Downtown and UTC / UCSD their 25 % base files
 DEFAULT_CONFIG = {"lemon_grove": FROZEN_CONFIG,
-                  "downtown_sd": os.path.join(mtsm.INPUT_PARAMETER_DIR, "bo_base_config_downtown_sd_25pct.csv")}
+                  "downtown_sd": os.path.join(mtsm.INPUT_PARAMETER_DIR, "bo_base_config_downtown_sd_25pct.csv"),
+                  "utc_ucsd": os.path.join(mtsm.INPUT_PARAMETER_DIR, "bo_base_config_utc_ucsd_25pct.csv")}
 
 # the evaluation file's rows of the simulated shares, in the scenario column
 EVAL_COLUMN = "FRT_and_micro"
@@ -404,8 +424,8 @@ def main():
     ap.add_argument("--evaluate-current", action="store_true", help="test (b): one run at the current means")
     ap.add_argument("--sobol", type=int, default=20, help="Sobol candidates before the GP (default 20)")
     ap.add_argument("--trials", type=int, default=100, help="candidates in all (default 100)")
-    ap.add_argument("--config", help="base model file (default: Lemon Grove the frozen one, Downtown "
-                                     "bo_base_config_downtown_sd_25pct.csv); its study_area must be --area")
+    ap.add_argument("--config", help="base model file (default: Lemon Grove the frozen one, the other areas "
+                                     "bo_base_config_<area>_25pct.csv); its study_area must be --area")
     ap.add_argument("--out", help="results folder (default mode_choice_calibration_output/calibration_<area>); "
                                   "must be empty")
     args = ap.parse_args()

@@ -172,7 +172,7 @@ compiled copy.
 `python mode_choice_calibrator.py` calibrates the means of six betas of the travelers' mode choice (`bt_t_0`,
 `bt_c_ivt`, `bt_t_wk`, `bt_f_wt`, `bt_f_ivt`, `bt_f_trfer`) with a single-objective Bayesian optimization (Ax/BoTorch),
 so that the simulated mode shares match the observed ones (since 2026-12-15; per study area since 2026-12-17:
-`lemon_grove`, `downtown_sd`):
+`lemon_grove`, `downtown_sd`; since 2027-01-02 also `utc_ucsd`):
 
     python mode_choice_calibrator.py --area <area> --check-betas         the betas at the area's sample_file_means
     python mode_choice_calibrator.py --area <area> --evaluate-current    one model run at the current means
@@ -184,10 +184,10 @@ it gives the file's betas exactly; the calibrated means: Lemon Grove since 2026-
 scenario at the base design (`base_frt_headway`, `base_frt_fare`) on them, and reads the car, FRT and walk-only
 shares from the evaluation file. The objective is the sum of |simulated - observed| / observed over the three modes,
 against the shares of `demand_25pct.csv`'s `trip_mode` column (Lemon Grove: car 0.7088, FRT 0.0033, walk only
-0.2879; Downtown: 0.2980, 0.0062, 0.6958). The area's values are in the calibrator's `AREAS` table. A candidate takes
+0.2879; Downtown: 0.2980, 0.0062, 0.6958; UTC / UCSD: 0.5251, 0.0293, 0.4456). The area's values are in the calibrator's `AREAS` table. A candidate takes
 about 30 s (Lemon Grove). Results go to `mtsm_data/mode_choice_calibration_output/calibration_<area>/`
 (`evaluations.csv`, `best.json`, the model file and a log per candidate); the calibrator stops if that folder
-already has files. It reads the build's trace file in `new_LG_data/` or `new_DT_data/` (not tracked), so it runs
+already has files. It reads the build's trace file in `new_LG_data/`, `new_DT_data/` or `new_utc_ucsd_data/` (not tracked), so it runs
 only where that folder exists. Decisions and tests: `docs/progress.md`.
 
 ## Add your own study area

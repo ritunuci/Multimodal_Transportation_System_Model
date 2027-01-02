@@ -2851,7 +2851,14 @@ about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writ
   settings files with the area name changed; `bo_base_config_utc_ucsd_25pct.csv`; `optimizer_settings.csv` with the
   fleet maximum and subsidy reference point empty. Record: `docs/new_utc_ucsd_data_move.md`.
   `check_study_area.py utc_ucsd`: 0 errors. Observed shares (25 %): car 0.5251, FRT 0.0293, walk only 0.4456.
-- Next: the first run (fleet 7, 25 %), then the calibration, the optimizer settings and the HPC run.
+- First run (fleet 7, 25 %; `docs/new_utc_ucsd_data_move.md`): 4:57, converged at iteration 7; base design car 0.5600,
+  FRT 0.0199, walk only 0.4200 against the observed 0.5251 / 0.0291 / 0.4458 (in the model's day); rejection 0.163.
+- Calibrator: `utc_ucsd` in `AREAS` (TRA's mean income 70,053.52274508963 with the zeros, 141,610 trips written,
+  152,307 before the node draws, the trace file in `new_utc_ucsd_data/utc_ucsd/demand/`, observed shares 0.5251 /
+  0.0293 / 0.4456, `sample_file_means` TRA's means). Test (a) `--check-betas`: IDENTICAL byte for byte (the income
+  column's 5000 in place of 0 gives the same draws, as max(income, 5000) is used); Lemon Grove and Downtown still
+  IDENTICAL.
+- Next: the calibration (400 candidates, as Downtown), then the optimizer settings and the HPC run.
 
 ## Continuing work in a fresh clone
 

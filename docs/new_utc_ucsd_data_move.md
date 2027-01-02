@@ -100,6 +100,25 @@ The five period files of each FRT-only headway are byte-identical (checked), so 
   note: 384 trips of `demand_25pct.csv` depart outside the model's day (96 before 5:00, 288 after 24:00) and are not
   modelled.
 
+## First run (2027-01-02)
+
+`run_examples_new_parking.py --config mtsm_data/input_parameter/bo_base_config_utc_ucsd_25pct.csv` (frozen design,
+fleet 7, `micro`, 25 % with `demand_upscaling`; code `90945e8`, C++ router): 4:57, converged at iteration 7 (two
+passes in a row). 34,101 of the 34,485 trips in the model's day; 8,504 travelers without a car.
+
+| | FRT only (base design) | FRT and microtransit |
+|---|---|---|
+| car share | 0.5600 | 0.5543 |
+| FRT share | 0.0199 | 0.0223 |
+| walk only share | 0.4200 | 0.4183 |
+| microtransit share | 0 | 0.0047 (700 trips) |
+| `tot_sub` ($) | -2,817.50 | 2,622.26 |
+| microtransit rejection rate | | 0.163 (peak 0.02, off-peak 0.22); 120 rejected travelers |
+
+Observed shares (25 % file, in the model's day): car 0.5251, FRT 0.0291, walk only 0.4458. The betas are TRA's
+uncalibrated ones: the model has too many car trips and too few FRT trips, so the mode choice is to be calibrated
+for UTC / UCSD (next). At fleet 7 the rejection rate (0.16) is far below Downtown's (0.43) at the same fleet.
+
 ## Not moved (stay in `new_utc_ucsd_data/utc_ucsd/`)
 
 TRA's build records and inputs, which the model does not read: the debug, 20 % sample, trace and dropped-trips
