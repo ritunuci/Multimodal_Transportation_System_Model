@@ -1,0 +1,22 @@
+route,direction,route_variant,mode,mode_name,operator,start,end,n_stops,n_links,length_m,route_length_mi,headway_ea,headway_am,headway_md,headway_pm,headway_ev,hours_ea,hours_ev,fare
+30,1,30117,10,Local Bus,1,University,Old San Diego,19,17,6914.6,17.749,30.0,15.0,20.0,15.0,30.0,3.0,6.0,2.5
+30,2,30217,10,Local Bus,1,Old San Diego,University,19,17,6791.9,18.006,30.0,15.0,20.0,15.0,30.0,3.0,6.0,2.5
+31,1,31116,10,Local Bus,1,Mira Mesa,University,4,3,1254.2,7.675,0.0,30.0,180.0,30.0,0.0,0.0,0.0,2.5
+31,2,31216,10,Local Bus,1,University,Mira Mesa,4,3,1067.7,7.555,0.0,30.0,180.0,30.0,0.0,0.0,0.0,2.5
+41,1,41113,10,Local Bus,1,Mission Valley,University,9,8,3785.7,11.557,15.0,7.5,15.0,7.5,15.0,0.5,4.5,2.5
+41,2,41213,10,Local Bus,1,University,Mission Valley,9,8,4235.0,12.124,15.0,7.5,15.0,7.5,15.0,0.5,4.5,2.5
+101,1,101104,10,Local Bus,1,Oceanside,University,19,19,7542.4,28.358,60.0,30.0,30.0,30.0,60.0,3.0,4.0,2.5
+101,2,101204,10,Local Bus,1,University,Oceanside,19,19,7356.0,28.235,60.0,30.0,30.0,30.0,60.0,3.0,4.0,2.5
+105,1,105109,10,Local Bus,1,University,Old San Diego,3,2,718.3,10.363,60.0,30.0,30.0,30.0,60.0,3.0,5.0,2.5
+105,2,105209,10,Local Bus,1,Old San Diego,University,3,2,547.3,10.257,60.0,30.0,30.0,30.0,60.0,3.0,5.0,2.5
+201,1,201106,7,Arterial Rapid,1,University,University,13,13,8897.9,5.529,0.0,5.0,10.0,5.0,10.0,0.0,5.0,2.5
+202,1,202108,7,Arterial Rapid,1,University,University,13,13,8898.0,5.529,10.0,5.0,10.0,5.0,10.0,0.5,3.5,2.5
+204,1,204101,7,Arterial Rapid,1,University,University,8,7,3733.1,3.132,30.0,30.0,30.0,30.0,30.0,3.0,3.0,2.5
+237,1,237103,6,Freeway Rapid,1,Mira Mesa,University,5,4,3124.4,10.228,60.0,15.0,72.0,21.0,60.0,1.0,1.0,2.5
+237,2,237203,6,Freeway Rapid,1,University,Mira Mesa,5,4,2814.9,9.897,30.0,20.0,90.0,15.0,30.0,1.0,1.0,2.5
+478,1,478103,10,Local Bus,3,Torrey Pines,Torrey Pines,2,2,1121.6,7.114,60.0,45.0,0.0,45.0,60.0,1.0,1.0,0.0
+479,1,479102,10,Local Bus,3,Torrey Pines,Torrey Pines,10,12,4665.9,5.986,60.0,45.0,0.0,45.0,60.0,1.0,1.0,0.0
+510,1,510108,5,Light Rail,5,San Ysidro,University,6,5,4326.0,30.311,15.0,15.0,15.0,15.0,15.0,3.0,6.0,2.5
+510,2,510208,5,Light Rail,5,University,San Ysidro,6,5,4326.0,30.311,15.0,15.0,15.0,15.0,15.0,3.0,6.0,2.5
+921,1,921117,10,Local Bus,1,Mira Mesa,University,8,7,3459.1,10.397,60.0,30.0,30.0,30.0,60.0,1.0,1.0,2.5
+921,2,921217,10,Local Bus,1,University,Mira Mesa,8,7,3459.1,10.249,60.0,30.0,30.0,30.0,60.0,1.0,1.0,2.5

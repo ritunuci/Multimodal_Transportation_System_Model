@@ -2841,6 +2841,18 @@ about half of the 5-minute run (152 of 310 s); FleetPy, the mode choice and writ
   Base design: `M_trips` 648, `tot_sub` 9,320.32, logsum 11,200.43, rejection 0.091 (HPC3 test values in
   `env/README.md`). Changes results in both areas; manifest rewritten.
 
+## UTC / UCSD: the third study area (2027-01-02)
+
+- User's request: the same full pipeline as Lemon Grove and Downtown for UTC / UCSD (TRA_input_data_prep `dd1941b`,
+  chosen for high FRT use). TRA's files (`new_utc_ucsd_data/utc_ucsd/`, in `.git/info/exclude`) moved into
+  `mtsm_data/utc_ucsd/` with the I-35 fix (microtransit links at car time); the 917 trips of other modes (WALK_MIX
+  too) out of `demand_25pct.csv`; income 0 (UCSD dorm students, kept by TRA) set to 5,000 in the `income` column
+  (user; output only); Downtown's `area_parameters.csv` (parking rates; base headway 20, base fare $2.50) and FleetPy
+  settings files with the area name changed; `bo_base_config_utc_ucsd_25pct.csv`; `optimizer_settings.csv` with the
+  fleet maximum and subsidy reference point empty. Record: `docs/new_utc_ucsd_data_move.md`.
+  `check_study_area.py utc_ucsd`: 0 errors. Observed shares (25 %): car 0.5251, FRT 0.0293, walk only 0.4456.
+- Next: the first run (fleet 7, 25 %), then the calibration, the optimizer settings and the HPC run.
+
 ## Continuing work in a fresh clone
 
 1. Clone: `git clone https://github.com/ritunuci/Multimodal_Transportation_System_Model` (for example in `D:\Ritun`).
